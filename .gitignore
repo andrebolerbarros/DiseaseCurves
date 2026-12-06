@@ -1,0 +1,40 @@
+# R
+.Rhistory
+.Rdata
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+
+# Quarto
+_site/
+_freeze/
+.quarto/
+*_cache/
+*_files/
+
+# Stan
+*.exe
+*.o
+*.hpp
+
+# Data (keep templates, ignore large files)
+*.rds
+*.RDS
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.Renviron
+.env
+
+# Local-only
+ZZ_Old/
+.ipynb_checkpoints/

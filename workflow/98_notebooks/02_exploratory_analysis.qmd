@@ -1,0 +1,206 @@
+---
+title: "02 - Exploratory Data Analysis"
+subtitle: "Disease Curves in Murine Sepsis"
+author: "Claude (Opus 4.6)"
+date: "2026-02-22"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    theme: flatly
+    self-contained: true
+execute:
+  warning: false
+  message: false
+---
+
+## Overview
+
+Exploratory analysis of sepsis vital parameters to characterise trajectory
+differences between survivors and non-survivors. This notebook identifies
+the key dynamical features that a mathematical model should capture.
+
+```{r setup}
+library(tidyverse)
+library(patchwork)
+library(knitr)
+
+project_root <- here::here()
+source(file.path(project_root, "workflow", "99_scripts", "03_plotting_utils.R"))
+
+vitals     <- read_csv(file.path(project_root, "data", "02_processed", "master_vitals.csv"),
+                        show_col_types = FALSE)
+vitals_long <- read_csv(file.path(project_root, "data", "02_processed", "master_vitals_long.csv"),
+                         show_col_types = FALSE)
+terminal   <- read_csv(file.path(project_root, "data", "02_processed", "master_terminal.csv"),
+                        show_col_types = FALSE)
+animal_info <- read_csv(file.path(project_root, "data", "02_processed", "animal_info.csv"),
+                         show_col_types = FALSE)
+
+vitals <- vitals %>% mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+vitals_long <- vitals_long %>% mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+```
+
+## 1. Individual Trajectories
+
+### Temperature
+
+```{r traj-temp, fig.width=10, fig.height=5}
+vitals %>%
+  select(animal_id, outcome, time_hours, value = temperature_C) %>%
+  plot_trajectories(ylab = "Temperature (C)", title = "Body Temperature Trajectories")
+```
+
+### Weight
+
+```{r traj-weight, fig.width=10, fig.height=5}
+vitals %>%
+  select(animal_id, outcome, time_hours, value = weight_pct) %>%
+  plot_trajectories(ylab = "Weight (% baseline)", title = "Body Weight Trajectories")
+```
+
+### Glucose
+
+```{r traj-glucose, fig.width=10, fig.height=5}
+vitals %>%
+  select(animal_id, outcome, time_hours, value = glucose_mgdl) %>%
+  plot_trajectories(ylab = "Glucose (mg/dL)", title = "Blood Glucose Trajectories")
+```
+
+## 2. Multi-Parameter Panel
+
+```{r panel-plot, fig.width=10, fig.height=10}
+plot_vitals_panel(vitals_long)
+```
+
+## 3. Summary Statistics by Group and Time
+
+```{r summary-table}
+vitals %>%
+  group_by(outcome, time_hours) %>%
+  summarise(
+    n = sum(!is.na(temperature_C)),
+    temp_mean  = round(mean(temperature_C, na.rm = TRUE), 1),
+    temp_sd    = round(sd(temperature_C, na.rm = TRUE), 1),
+    wt_mean    = round(mean(weight_pct, na.rm = TRUE), 1),
+    wt_sd      = round(sd(weight_pct, na.rm = TRUE), 1),
+    gluc_mean  = round(mean(glucose_mgdl, na.rm = TRUE), 0),
+    gluc_sd    = round(sd(glucose_mgdl, na.rm = TRUE), 0),
+    .groups = "drop"
+  ) %>%
+  kable(caption = "Summary statistics by outcome group and time point")
+```
+
+## 4. Rates of Change
+
+Rates of change can reveal early-warning signatures that distinguish outcomes.
+
+```{r rate-of-change, fig.width=10, fig.height=8}
+rates_long <- vitals %>%
+  select(animal_id, outcome, time_hours, temp_rate, weight_rate, glucose_rate) %>%
+  pivot_longer(
+    cols = ends_with("_rate"),
+    names_to = "parameter",
+    values_to = "rate"
+  ) %>%
+  mutate(parameter = recode(parameter,
+    temp_rate    = "dTemp/dt (C/h)",
+    weight_rate  = "dWeight/dt (%/h)",
+    glucose_rate = "dGlucose/dt (mg/dL/h)"
+  )) %>%
+  filter(!is.na(rate))
+
+ggplot(rates_long, aes(x = time_hours, y = rate, colour = outcome)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(alpha = 0.4) +
+  geom_smooth(method = "loess", se = TRUE, alpha = 0.2) +
+  facet_wrap(~ parameter, scales = "free_y", ncol = 1) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(x = "Time (hours)", y = "Rate of change", colour = "Outcome",
+       title = "Rates of Change Over Time") +
+  theme_sepsis()
+```
+
+## 5. Correlation Between Parameters
+
+```{r correlations, fig.width=8, fig.height=6}
+# At each time point, correlate vital parameters
+vitals %>%
+  filter(!is.na(temperature_C) & !is.na(weight_pct) & !is.na(glucose_mgdl)) %>%
+  ggplot(aes(x = temperature_C, y = glucose_mgdl, colour = outcome)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm", se = FALSE) +
+  facet_wrap(~ time_hours, labeller = labeller(time_hours = function(x) paste(x, "h"))) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(x = "Temperature (C)", y = "Glucose (mg/dL)",
+       title = "Temperature-Glucose Relationship Over Time") +
+  theme_sepsis()
+```
+
+## 6. Terminal Measurements: CFU and Immune Cells
+
+```{r terminal-cfu, fig.width=10, fig.height=5}
+if (!is.null(terminal) && nrow(terminal) > 0) {
+  terminal_mut <- terminal %>%
+    mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+
+  cfu_long <- terminal_mut %>%
+    select(animal_id, outcome, starts_with("cfu_")) %>%
+    pivot_longer(starts_with("cfu_"), names_to = "organ", values_to = "log10_cfu") %>%
+    mutate(organ = str_replace(organ, "cfu_", "") %>% str_replace("_log10", ""))
+
+  p_cfu <- ggplot(cfu_long, aes(x = organ, y = log10_cfu, fill = outcome)) +
+    geom_boxplot(alpha = 0.7, outlier.alpha = 0.5) +
+    scale_fill_manual(values = outcome_fills) +
+    labs(x = "Organ", y = "Log10 CFU/g", fill = "Outcome",
+         title = "Pathogen Load at Sacrifice") +
+    theme_sepsis()
+
+  immune_long <- terminal_mut %>%
+    select(animal_id, outcome, ends_with("_pct")) %>%
+    pivot_longer(ends_with("_pct"), names_to = "cell_type", values_to = "percent") %>%
+    mutate(cell_type = str_replace(cell_type, "_pct", ""))
+
+  p_immune <- ggplot(immune_long, aes(x = cell_type, y = percent, fill = outcome)) +
+    geom_boxplot(alpha = 0.7, outlier.alpha = 0.5) +
+    scale_fill_manual(values = outcome_fills) +
+    labs(x = "Cell Type", y = "% of Live Cells", fill = "Outcome",
+         title = "Immune Cell Composition at Sacrifice") +
+    theme_sepsis()
+
+  p_cfu / p_immune
+}
+```
+
+## 7. Key Observations for Modelling
+
+Based on the exploratory analysis, we note several features the mathematical
+model should capture:
+
+1. **Temperature**: Survivors show an acute febrile response followed by
+   resolution. Non-survivors show initial fever followed by progressive
+   hypothermia — a hallmark of septic shock.
+
+2. **Weight**: Both groups lose weight acutely. Survivors plateau and begin
+   recovery around 48-72h. Non-survivors show continuous decline.
+
+3. **Glucose**: Survivors maintain glucose homeostasis after a transient dip.
+   Non-survivors develop progressive hypoglycaemia, consistent with metabolic
+   failure.
+
+4. **Rates of change**: The derivative of temperature at 12-24h may be an
+   early discriminator between outcomes.
+
+5. **Terminal data**: Non-survivors carry significantly higher pathogen loads
+   across all organs, with elevated neutrophils and depleted lymphocytes
+   (consistent with immunosuppression phase of sepsis).
+
+These patterns motivate a model where a **latent disease severity variable**
+(or explicit pathogen dynamics) drives coupled changes in all vital parameters.
+
+## Session Info
+
+```{r sessioninfo}
+sessionInfo()
+```

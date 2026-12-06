@@ -1,0 +1,316 @@
+---
+title: "Disease Curves Exploratory Analysis"
+author: "André Barros"
+format: html
+---
+
+```{python}
+import pandas as pd
+import numpy as np
+from scipy.integrate import solve_ivp
+
+
+import matplotlib.pyplot as plt
+```
+
+```{python}
+
+def dyn(t,y,*params):
+
+    P,I = y
+    k_p,d_p,a,d_i,k_i = params
+
+    dydt = [k_p*P - d_p*P*I,\
+            a - d_i*I + k_i*P*I]
+    return dydt
+
+
+
+# k_p,d_p,a,d_i,k_i =
+params = [2,10,.01,.1,1]
+k_p,d_p,a,d_i,k_i = params
+tval = np.linspace(0,100,100)
+
+res = solve_ivp(dyn,[tval[0],tval[-1]],[.01,a/d_i],args=params,method="BDF")
+
+plt.subplots(figsize=(12,5))
+plt.subplot(1,2,1)
+plt.plot(res.t,res.y[0],label="Pathogen")
+plt.plot(res.t,res.y[1],label="ImmuneSystem")
+plt.legend()
+plt.subplot(1,2,2)
+plt.plot(res.y[0],res.y[1])
+plt.xlabel("Pathogen")
+plt.ylabel("ImmuneSystem")
+plt.scatter(0,a/d_i)
+plt.scatter(-d_p*(a - d_i*k_p/d_p)/(k_i*k_p),k_p/d_p)
+
+# plt.axhline(k_p/d_p)
+# plt.axvline()
+# pp = np.linspace(0,np.max(res.y[0]),100)
+# ii = np.linspace(0,np.max(res.y[1]),100)
+# pp_null = np.ones_like(pp)*k_p/d_p
+# ii_null = (a-d_i*ii)/(k_i*ii)
+# plt.plot(pp,pp_null)
+# plt.plot(ii_null,ii)
+
+```
+
+```{python}
+def vis_ode(k_p=1,d_p=1,a=.01,d_i=.1,k_i=1):
+    """
+    params = k_p,d_p,a,d_i,k_i
+    k_p=1,d_p=1,a=.01,d_i=1,k_i=1
+    """
+    # k_p,d_p,a,d_i,k_i = params
+    params = [k_p,d_p,a,d_i,k_i]
+    tval = np.linspace(0,100,100)
+
+    res = solve_ivp(dyn,[tval[0],tval[-1]],[.01,a/d_i],args=params,method="BDF")
+
+    plt.subplots(figsize=(12,5))
+    plt.subplot(1,2,1)
+    plt.plot(res.t,res.y[0],label="Pathogen")
+    plt.plot(res.t,res.y[1],label="ImmuneSystem")
+    plt.legend()
+    plt.subplot(1,2,2)
+    plt.plot(res.y[0],res.y[1])
+    plt.xlabel("Pathogen")
+    plt.ylabel("ImmuneSystem")
+    plt.scatter(0,a/d_i)
+    plt.scatter(-d_p*(a - d_i*k_p/d_p)/(k_i*k_p),k_p/d_p)
+
+```
+
+```{python}
+vis_ode()
+```
+
+```{python}
+xx = np.linspace(0,res.y[0].max(),10)
+yy = np.linspace(0,res.y[1].max(),10)
+x,y = np.meshgrid(xx,yy)
+u = k_p*x - d_p*x*y
+v = a - d_i*y + k_i*x*y
+
+plt.streamplot(xx,yy,u,v,density=.5)
+```
+
+```{python}
+xx.shape,u.shape
+```
+
+## Analytical stuff
+
+```{python}
+from sympy import symbols, Matrix,simplify
+from sympy.solvers import solve
+
+k_p,d_p,a,d_i,k_i,P,I = symbols("k_p d_p a d_i k_i P I")
+stdsts = solve([k_p*P - d_p*P*I,a - d_i*I + k_i*P*I],[P,I])
+stdsts
+```
+
+```{python}
+f = Matrix([k_p*P - d_p*P*I,a - d_i*I + k_i*P*I])
+
+jac = f.jacobian([P,I])
+jac
+```
+
+```{python}
+jac.subs(P,stdsts[0][0]).subs(I,stdsts[0][1])
+```
+
+```{python}
+jac.subs(P,stdsts[0][0]).subs(I,stdsts[0][1]).eigenvals()
+```
+
+```{python}
+jac.subs(P,stdsts[1][0]).subs(I,stdsts[1][1])
+```
+
+```{python}
+jac.subs(P,stdsts[1][0]).subs(I,stdsts[1][1]).eigenvals()
+```
+
+```{python}
+solve(a**2*d_p**2/k_p**2 + 4*a*d_p - 4*d_i*k_p,d_i)
+```
+
+```{python}
+simplify(a*d_p*(a*d_p + 4*k_p**2)/(4*k_p**3))
+```
+
+```{python}
+```
+
+```{python}
+
+k_p,d_p,a,d_i,k_i,P,I = symbols("k_p d_p a d_i k_i P I",non_negative=True)
+stdsts = solve([k_p*P - d_p*P*I,- d_i*I + k_i*P*I],[P,I])
+stdsts
+```
+
+```{python}
+f = Matrix([k_p*P - d_p*P*I, - d_i*I + k_i*P*I])
+
+jac = f.jacobian([P,I])
+jac
+```
+
+```{python}
+jac.subs(P,stdsts[0][0]).subs(I,stdsts[0][1]).eigenvals()
+```
+
+```{python}
+jac.subs(P,stdsts[1][0]).subs(I,stdsts[1][1]).eigenvals()
+```
+
+```{python}
+```
+
+```{python}
+```
+
+```{python}
+```
+
+```{python}
+```
+
+```{python}
+
+# k_p,d_p,a,d_i,k_i =
+params = [10,.5,.01,1,2]
+tval = np.linspace(0,20,100)
+
+res = solve_ivp(dyn,[tval[0],tval[-1]],[.1,.01],args=params,method="BDF")
+
+plt.subplots(figsize=(12,5))
+plt.subplot(1,2,1)
+plt.plot(res.t,res.y[0],label="Pathogen")
+plt.plot(res.t,res.y[1],label="ImmuneSystem")
+plt.subplot(1,2,2)
+plt.plot(res.y[0],res.y[1])
+plt.xlabel("Pathogen")
+plt.ylabel("ImmuneSystem")
+```
+
+```{python}
+```
+
+```{python}
+xx = np.logspace(-6,1,100)
+
+yy = (xx**3)*np.exp(-xx)
+
+plt.plot(np.log(xx),np.log(yy))
+```
+
+```{python}
+xx
+```
+
+## Glucose Model
+
+```{python}
+
+def dyn(t,y,*params):
+    G,D = y
+    a,d,d_d,d_D = params
+
+    dydt = [a-d*G-d_d*G*D,\
+            -d_D*D]
+    return dydt
+
+
+
+# k_p,d_p,a,d_i,k_i =
+params = [1,1,1,1]
+a,d,d_d,d_D = params
+tval = np.linspace(0,10,100)
+
+res = solve_ivp(dyn,[tval[0],tval[-1]],[1,10],args=params,method="BDF")
+
+plt.subplots(figsize=(12,5))
+plt.subplot(1,2,1)
+plt.plot(res.t,res.y[0],label="Glucose")
+plt.plot(res.t,res.y[1],label="Drug")
+```
+
+```{python}
+(res.y[0]-data)**2
+```
+
+### Fitting stuff
+
+```{python}
+from scipy.optimize import minimize
+```
+
+#### data to fit
+
+```{python}
+res
+```
+
+```{python}
+params = [1,1,1,1]
+a,d,d_d,d_D = params
+tval = np.linspace(0,10,100)
+res = solve_ivp(dyn,[tval[0],tval[-1]],[1,10],args=params,method="BDF",t_eval=tval)
+
+data = res.y[0] + np.random.normal(0,.05,size=res.y.shape[1])
+data
+
+plt.plot(res.t,data)
+```
+
+```{python}
+
+def dyn(t,y,*params):
+    G,D = y
+    a,d,d_d,d_D = params
+    dydt = [a-d*G-d_d*G*D,\
+            -d_D*D]
+    return dydt
+
+def to_fit(params,data_vals):
+    x0,y0,a,d,d_d,d_D = params
+    tval = np.linspace(0,10,100)
+    res = solve_ivp(dyn,t_span=[tval[0],tval[-1]],y0=[x0,y0],t_eval=tval,args=params[2:],method="BDF")
+    # print(res.y[0].shape,data_vals.shape)
+    residuals = (res.y[0]-data_vals)**2
+    return np.sum(residuals)
+
+```
+
+```{python}
+data.shape
+```
+
+```{python}
+to_fit([1,10,1,1,1,1],data)
+```
+
+```{python}
+fit_res = minimize(to_fit,[2,2,1,2,.5,1],args=(data,))
+```
+
+```{python}
+fit_res.x
+```
+
+```{python}
+params = fit_res.x[2:]
+a,d,d_d,d_D = params
+tval = np.linspace(0,10,100)
+res2 = solve_ivp(dyn,[tval[0],tval[-1]],[fit_res.x[0],fit_res.x[1]],args=params,method="BDF",t_eval=tval)
+
+plt.plot(res2.t,res2.y[0],lw=2,c='r')
+plt.scatter(res.t,data)
+```
+
+```{python}
+```

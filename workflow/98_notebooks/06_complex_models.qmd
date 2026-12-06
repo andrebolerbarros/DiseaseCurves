@@ -1,0 +1,335 @@
+---
+title: "06 - Complex Mechanistic Model"
+subtitle: "Full Pathogen-Immune-Vitals ODE with Bayesian Estimation"
+author: "Claude (Opus 4.6)"
+date: "2026-02-22"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    theme: flatly
+    self-contained: true
+execute:
+  warning: false
+  message: false
+---
+
+## Overview
+
+This notebook extends the simple ODE model by replacing the latent severity
+variable with **explicit pathogen and immune dynamics**. This mechanistic model
+can incorporate CFU measurements and immune cell percentages, providing:
+
+1. **Biological interpretability**: Parameters correspond to pathogen growth,
+   immune killing, and organ-specific responses
+2. **Data integration**: Jointly model longitudinal vitals + terminal measurements
+3. **Mechanistic prediction**: Predict how interventions (e.g., antibiotics,
+   immunotherapy) would alter disease trajectories
+
+### Full Model Equations
+
+$$
+\begin{aligned}
+\frac{dP}{dt} &= r_P \cdot P \left(1 - \frac{P}{K_P}\right)
+                - \alpha_P \cdot \frac{I \cdot P}{P + h_P} \\[6pt]
+\frac{dI}{dt} &= s_I + \beta_I \cdot \frac{P}{P + h_I} - d_I \cdot I \\[6pt]
+\frac{dT}{dt} &= \alpha_T (T_0 - T) + f_T \cdot \frac{P}{P + h_T} \\[6pt]
+\frac{dW}{dt} &= -\gamma_W \cdot \frac{P}{P + h_W}
+                + \delta_W (W_0 - W) \cdot \max\!\left(0, 1 - \frac{P}{K_P}\right) \\[6pt]
+\frac{dG}{dt} &= -\eta_G \cdot \frac{P}{P + h_G} + \kappa_G (G_0 - G)
+\end{aligned}
+$$
+
+```{r setup}
+library(tidyverse)
+library(deSolve)
+library(cmdstanr)
+library(posterior)
+library(bayesplot)
+library(patchwork)
+
+project_root <- here::here()
+source(file.path(project_root, "workflow", "99_scripts", "02_model_functions.R"))
+source(file.path(project_root, "workflow", "99_scripts", "03_plotting_utils.R"))
+
+vitals   <- read_csv(file.path(project_root, "data", "02_processed", "master_vitals.csv"),
+                      show_col_types = FALSE) %>%
+  mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+terminal <- read_csv(file.path(project_root, "data", "02_processed", "master_terminal.csv"),
+                      show_col_types = FALSE) %>%
+  mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+
+output_dir <- file.path(project_root, "workflow", "06_complex_models")
+dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+
+color_scheme_set("viridisC")
+```
+
+## 1. Forward Simulation: Full Model
+
+```{r forward-sim, fig.width=10, fig.height=12}
+times <- seq(0, 168, by = 0.5)
+
+sol_surv    <- solve_full_ode(full_ode_pars_survivor(), times)
+sol_nonsurv <- solve_full_ode(full_ode_pars_nonsurvivor(), times)
+
+sim_full <- bind_rows(
+  sol_surv %>% mutate(outcome = "survivor"),
+  sol_nonsurv %>% mutate(outcome = "non-survivor")
+) %>%
+  mutate(
+    outcome = factor(outcome, levels = c("survivor", "non-survivor")),
+    pathogen_log10 = log10(pmax(pathogen, 1))
+  )
+
+# 5-panel plot
+p1 <- ggplot(sim_full, aes(x = time_hours, y = pathogen_log10, colour = outcome)) +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(y = "Log10 Pathogen", title = "Pathogen Dynamics") + theme_sepsis()
+
+p2 <- ggplot(sim_full, aes(x = time_hours, y = immune, colour = outcome)) +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(y = "Immune Cells (rel.)", title = "Immune Response") + theme_sepsis()
+
+p3 <- ggplot(sim_full, aes(x = time_hours, y = temperature, colour = outcome)) +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(y = "Temperature (C)") + theme_sepsis()
+
+p4 <- ggplot(sim_full, aes(x = time_hours, y = weight, colour = outcome)) +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(y = "Weight (%)") + theme_sepsis()
+
+p5 <- ggplot(sim_full, aes(x = time_hours, y = glucose, colour = outcome)) +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(x = "Time (hours)", y = "Glucose (mg/dL)") + theme_sepsis()
+
+(p1 / p2 / p3 / p4 / p5) +
+  plot_annotation(title = "Full Mechanistic Model: Forward Simulation")
+```
+
+## 2. Phase Space Analysis
+
+Phase portraits reveal the dynamical attractors for each outcome.
+
+```{r phase-space, fig.width=10, fig.height=5}
+p_phase1 <- ggplot(sim_full, aes(x = pathogen_log10, y = immune, colour = outcome)) +
+  geom_path(linewidth = 1, arrow = arrow(length = unit(0.2, "cm"), type = "closed")) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(x = "Log10 Pathogen", y = "Immune Cells",
+       title = "Pathogen-Immune Phase Portrait") +
+  theme_sepsis()
+
+p_phase2 <- ggplot(sim_full, aes(x = pathogen_log10, y = temperature, colour = outcome)) +
+  geom_path(linewidth = 1, arrow = arrow(length = unit(0.2, "cm"), type = "closed")) +
+  scale_colour_manual(values = outcome_colours) +
+  labs(x = "Log10 Pathogen", y = "Temperature (C)",
+       title = "Pathogen-Temperature Phase Portrait") +
+  theme_sepsis()
+
+p_phase1 | p_phase2
+```
+
+## 3. Bayesian Estimation: Full Model
+
+```{r stan-full-data}
+# Build Stan data for full model
+animals <- sort(unique(vitals$animal_id))
+time_points <- sort(unique(vitals$time_hours))
+N_animals <- length(animals)
+N_time <- length(time_points)
+
+# Observation matrices (same as notebook 05)
+obs_temp    <- matrix(0, N_animals, N_time)
+obs_weight  <- matrix(0, N_animals, N_time)
+obs_glucose <- matrix(0, N_animals, N_time)
+obs_mask    <- matrix(0L, N_animals, N_time)
+
+for (i in seq_len(N_animals)) {
+  ad <- vitals %>% filter(animal_id == animals[i]) %>% arrange(time_hours)
+  for (j in seq_len(N_time)) {
+    row <- ad %>% filter(time_hours == time_points[j])
+    if (nrow(row) == 1 && !is.na(row$temperature_C)) {
+      obs_temp[i, j]    <- row$temperature_C
+      obs_weight[i, j]  <- row$weight_pct
+      obs_glucose[i, j] <- row$glucose_mgdl
+      obs_mask[i, j]    <- 1L
+    }
+  }
+}
+
+# Group assignments
+group_vec <- vitals %>%
+  distinct(animal_id, outcome) %>%
+  arrange(animal_id) %>%
+  mutate(g = as.integer(outcome)) %>%
+  pull(g)
+
+# Terminal pathogen data (mean log10 CFU across organs)
+terminal_matched <- terminal %>%
+  mutate(mean_cfu_log10 = rowMeans(select(., starts_with("cfu_")), na.rm = TRUE)) %>%
+  arrange(animal_id)
+
+obs_pathogen_log10 <- rep(0, N_animals)
+has_pathogen <- rep(0L, N_animals)
+obs_immune <- rep(0, N_animals)
+has_immune <- rep(0L, N_animals)
+
+for (i in seq_len(N_animals)) {
+  term_row <- terminal_matched %>% filter(animal_id == animals[i])
+  if (nrow(term_row) == 1) {
+    obs_pathogen_log10[i] <- term_row$mean_cfu_log10
+    has_pathogen[i] <- 1L
+    # Use neutrophil % as immune proxy (scaled)
+    obs_immune[i] <- term_row$neutrophils_pct / 10  # scale to ~1-7 range
+    has_immune[i] <- 1L
+  }
+}
+
+stan_data_full <- list(
+  N_animals   = N_animals,
+  N_time      = N_time,
+  N_groups    = 2L,
+  group       = group_vec,
+  times       = time_points,
+  obs_temp    = obs_temp,
+  obs_weight  = obs_weight,
+  obs_glucose = obs_glucose,
+  obs_mask    = obs_mask,
+  obs_pathogen_log10 = obs_pathogen_log10,
+  has_pathogen       = has_pathogen,
+  obs_immune         = obs_immune,
+  has_immune         = has_immune,
+  baseline_temp    = obs_temp[, 1],
+  baseline_weight  = obs_weight[, 1],
+  baseline_glucose = obs_glucose[, 1]
+)
+
+cat("Full model Stan data prepared.\n")
+cat("  With pathogen data:", sum(has_pathogen), "animals\n")
+cat("  With immune data:", sum(has_immune), "animals\n")
+```
+
+```{r compile-fit-full}
+stan_file_full <- file.path(project_root, "workflow", "05_bayesian_estimation",
+                             "stan", "full_sepsis.stan")
+
+model_full <- cmdstan_model(stan_file_full)
+
+# NOTE: The full model is computationally intensive.
+# Start with fewer iterations for debugging.
+fit_full <- model_full$sample(
+  data = stan_data_full,
+  seed = 42,
+  chains = 4,
+  parallel_chains = 4,
+  iter_warmup = 300,
+  iter_sampling = 500,
+  adapt_delta = 0.85,
+  max_treedepth = 10,
+  refresh = 50
+)
+
+cat("Full model sampling complete.\n")
+```
+
+## 4. Compare Simple vs Full Model
+
+```{r model-comparison}
+# Load simple model LOO
+loo_simple <- readRDS(file.path(project_root, "workflow",
+                                 "05_bayesian_estimation", "loo_result.rds"))
+
+# Compute LOO for full model
+# Note: full_sepsis.stan uses total_log_lik, not per-observation log_lik
+# For proper LOO, we would need per-observation log_lik
+# Here we report WAIC or other aggregate measures
+
+cat("Model comparison framework:\n\n")
+cat("Simple ODE (latent severity): captures qualitative dynamics with 9 parameters/group\n")
+cat("Full ODE (pathogen + immune): mechanistic with 14 parameters/group\n\n")
+cat("The full model should be preferred when:\n")
+cat("  - Pathogen/immune data is available\n")
+cat("  - Mechanistic interpretation is needed\n")
+cat("  - Intervention modelling is planned\n\n")
+cat("The simple model may be preferred when:\n")
+cat("  - Only vital parameter data is available\n")
+cat("  - Computational speed is important\n")
+cat("  - A parsimonious model is desired\n")
+```
+
+## 5. Outcome Prediction Framework
+
+```{r prediction-framework}
+cat("=== Bayesian Outcome Prediction ===\n\n")
+cat("Given partial observations y_obs for a new animal:\n\n")
+cat("P(survivor | y_obs) = P(y_obs | survivor) * P(survivor) / P(y_obs)\n\n")
+cat("where:\n")
+cat("  P(y_obs | group) = integral over theta of\n")
+cat("    P(y_obs | theta, group) * P(theta | group, posterior) d_theta\n\n")
+cat("This integral is approximated by averaging over posterior draws:\n\n")
+cat("  P(y_obs | group) ~= (1/S) * sum_{s=1}^{S} P(y_obs | theta_s, group)\n\n")
+cat("Implementation: For each posterior draw, solve the ODE forward and\n")
+cat("compute the likelihood of the observed data points. Average across\n")
+cat("draws for each group, then apply Bayes' rule.\n")
+```
+
+```{r predict-function}
+#' Predict outcome probability for a new animal given partial trajectory
+#'
+#' @param partial_data Data frame with time_hours and observed values
+#' @param fit Stan fit object
+#' @param stan_data Stan data list (for baselines)
+#' @param prior_survival Prior probability of survival (default 0.5)
+predict_outcome <- function(partial_data, fit, stan_data, prior_survival = 0.5) {
+  draws <- as_draws_df(fit$draws())
+  n_draws <- nrow(draws)
+
+  # This is a placeholder for the full implementation
+  # In practice, you would:
+  # 1. Extract parameter draws for each group
+  # 2. For each draw, solve ODE and compute likelihood of partial_data
+  # 3. Average likelihoods and apply Bayes' rule
+
+  cat("Prediction function defined. Requires Stan fit with posterior draws.\n")
+  cat("Full implementation depends on the specific data structure.\n")
+
+  return(list(
+    p_survivor     = NA,
+    p_nonsurvivor  = NA,
+    prediction     = NA,
+    n_draws_used   = n_draws
+  ))
+}
+```
+
+## 6. Save Results
+
+```{r save}
+fit_full$save_object(file.path(output_dir, "full_stan_fit.rds"))
+saveRDS(stan_data_full, file.path(output_dir, "stan_data_full.rds"))
+saveRDS(sim_full, file.path(output_dir, "full_forward_simulation.rds"))
+
+cat("Complex model results saved to:", output_dir, "\n")
+```
+
+## Next Steps
+
+1. **Validate with real data**: Replace simulated data with experimental measurements
+2. **Hierarchical extension**: Add individual-level random effects on ODE parameters
+3. **Time-varying immune**: Model immune exhaustion vs sustained response
+4. **Intervention modelling**: Simulate antibiotic treatment (reduce $r_P$) or
+   immunotherapy (increase $\beta_I$)
+5. **Multi-organ pathogen**: Extend $P$ to organ-specific compartments
+6. **Real-time prediction**: Implement the prediction framework for clinical use
+
+## Session Info
+
+```{r sessioninfo}
+sessionInfo()
+```

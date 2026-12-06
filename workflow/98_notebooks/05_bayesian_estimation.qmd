@@ -1,0 +1,305 @@
+---
+title: "05 - Bayesian Parameter Estimation"
+subtitle: "ODE-Based Bayesian Inference via Stan"
+author: "Claude (Opus 4.6)"
+date: "2026-02-22"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    theme: flatly
+    self-contained: true
+execute:
+  warning: false
+  message: false
+---
+
+## Overview
+
+This notebook implements **Bayesian parameter estimation** for the sepsis ODE
+model using Stan via `cmdstanr`. The ODE system is solved within the MCMC
+sampler, yielding full posterior distributions over all model parameters.
+
+### Why Bayesian?
+
+1. **Uncertainty quantification**: Full posteriors, not just point estimates
+2. **Principled handling of missing data**: Non-survivors have censored trajectories
+3. **Hierarchical structure**: Pool information across animals while respecting individuality
+4. **Prediction**: Posterior predictive distributions for new animals
+5. **Model comparison**: Via LOO-CV (leave-one-out cross-validation)
+
+```{r setup}
+library(tidyverse)
+library(cmdstanr)
+library(posterior)
+library(bayesplot)
+library(loo)
+library(patchwork)
+
+project_root <- here::here()
+source(file.path(project_root, "workflow", "99_scripts", "03_plotting_utils.R"))
+
+vitals <- read_csv(file.path(project_root, "data", "02_processed", "master_vitals.csv"),
+                    show_col_types = FALSE) %>%
+  mutate(outcome = factor(outcome, levels = c("survivor", "non-survivor")))
+
+animal_info <- read_csv(file.path(project_root, "data", "02_processed", "animal_info.csv"),
+                         show_col_types = FALSE)
+
+output_dir <- file.path(project_root, "workflow", "05_bayesian_estimation")
+dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+
+color_scheme_set("viridisC")
+```
+
+## 1. Prepare Data for Stan
+
+```{r stan-data}
+# Get unique animals and time points
+animals <- sort(unique(vitals$animal_id))
+time_points <- sort(unique(vitals$time_hours))
+
+N_animals <- length(animals)
+N_time    <- length(time_points)
+
+# Create lookup
+animal_lookup <- tibble(animal_id = animals, idx = seq_along(animals))
+group_lookup  <- vitals %>%
+  distinct(animal_id, outcome) %>%
+  mutate(group = as.integer(outcome))  # 1 = survivor, 2 = non-survivor
+
+# Build observation matrices
+obs_temp    <- matrix(NA, N_animals, N_time)
+obs_weight  <- matrix(NA, N_animals, N_time)
+obs_glucose <- matrix(NA, N_animals, N_time)
+obs_mask    <- matrix(0L, N_animals, N_time)
+
+for (i in seq_len(N_animals)) {
+  animal_data <- vitals %>%
+    filter(animal_id == animals[i]) %>%
+    arrange(time_hours)
+
+  for (j in seq_len(N_time)) {
+    row <- animal_data %>% filter(time_hours == time_points[j])
+    if (nrow(row) == 1) {
+      if (!is.na(row$temperature_C)) {
+        obs_temp[i, j]    <- row$temperature_C
+        obs_weight[i, j]  <- row$weight_pct
+        obs_glucose[i, j] <- row$glucose_mgdl
+        obs_mask[i, j]    <- 1L
+      }
+    }
+  }
+}
+
+# Replace remaining NAs with 0 (Stan doesn't handle NA; mask handles missingness)
+obs_temp[is.na(obs_temp)]       <- 0
+obs_weight[is.na(obs_weight)]   <- 0
+obs_glucose[is.na(obs_glucose)] <- 0
+
+# Baselines (time = 0)
+baseline_temp    <- obs_temp[, 1]
+baseline_weight  <- obs_weight[, 1]
+baseline_glucose <- obs_glucose[, 1]
+
+# Group assignments
+group_vec <- group_lookup$group[match(animals, group_lookup$animal_id)]
+
+# Assemble Stan data list
+stan_data <- list(
+  N_animals   = N_animals,
+  N_time      = N_time,
+  N_groups    = 2L,
+  group       = group_vec,
+  times       = time_points,
+  obs_temp    = obs_temp,
+  obs_weight  = obs_weight,
+  obs_glucose = obs_glucose,
+  obs_mask    = obs_mask,
+  baseline_temp    = baseline_temp,
+  baseline_weight  = baseline_weight,
+  baseline_glucose = baseline_glucose
+)
+
+cat("Stan data prepared:\n")
+cat("  Animals:", N_animals, "\n")
+cat("  Time points:", N_time, "\n")
+cat("  Observed cells:", sum(obs_mask), "/", N_animals * N_time, "\n")
+```
+
+## 2. Compile Stan Model
+
+```{r compile-stan}
+stan_file <- file.path(project_root, "workflow", "05_bayesian_estimation",
+                        "stan", "ode_sepsis.stan")
+
+model <- cmdstan_model(stan_file)
+cat("Stan model compiled successfully.\n")
+```
+
+## 3. Run MCMC Sampling
+
+```{r fit-model}
+# NOTE: This may take 10-30 minutes depending on hardware.
+# For initial testing, reduce iterations and chains.
+fit <- model$sample(
+  data = stan_data,
+  seed = 42,
+  chains = 4,
+  parallel_chains = 4,
+  iter_warmup = 500,
+  iter_sampling = 1000,
+  adapt_delta = 0.9,
+  max_treedepth = 12,
+  refresh = 100
+)
+
+cat("Sampling complete.\n")
+```
+
+## 4. Diagnostics
+
+```{r diagnostics}
+# Check for divergences and other issues
+fit$cmdstan_diagnose()
+
+# Summary of key parameters
+params_of_interest <- c(
+  "log_r_S[1]", "log_r_S[2]",
+  "log_K_S[1]", "log_K_S[2]",
+  "log_c_S[1]", "log_c_S[2]",
+  "S0[1]", "S0[2]",
+  "sigma_T", "sigma_W", "sigma_G"
+)
+
+fit$summary(variables = params_of_interest) %>%
+  knitr::kable(digits = 3, caption = "Posterior summary for key parameters")
+```
+
+### Trace Plots
+
+```{r trace-plots, fig.width=10, fig.height=8}
+draws <- fit$draws(format = "df")
+
+mcmc_trace(draws, pars = c("log_r_S[1]", "log_r_S[2]",
+                            "log_c_S[1]", "log_c_S[2]",
+                            "sigma_T")) +
+  ggtitle("Trace Plots: Key Parameters")
+```
+
+### Rhat and ESS
+
+```{r rhat, fig.width=8, fig.height=4}
+rhat_vals <- fit$summary()$rhat
+mcmc_rhat(rhat_vals) + ggtitle("Rhat Diagnostic")
+```
+
+## 5. Posterior Distributions
+
+### ODE Parameters: Survivor vs Non-Survivor
+
+```{r posteriors, fig.width=10, fig.height=8}
+# Extract group-level parameters on natural scale
+draws_df <- as_draws_df(fit$draws())
+
+param_comparison <- draws_df %>%
+  transmute(
+    `r_S (survivor)`     = exp(`log_r_S[1]`),
+    `r_S (non-survivor)` = exp(`log_r_S[2]`),
+    `K_S (survivor)`     = exp(`log_K_S[1]`),
+    `K_S (non-survivor)` = exp(`log_K_S[2]`),
+    `c_S (survivor)`     = exp(`log_c_S[1]`),
+    `c_S (non-survivor)` = exp(`log_c_S[2]`)
+  ) %>%
+  pivot_longer(everything(), names_to = "parameter", values_to = "value") %>%
+  separate(parameter, into = c("param", "group"), sep = " \\(") %>%
+  mutate(group = str_remove(group, "\\)"))
+
+ggplot(param_comparison, aes(x = value, fill = group)) +
+  geom_density(alpha = 0.5) +
+  facet_wrap(~ param, scales = "free") +
+  scale_fill_manual(values = c("survivor" = "#92C5DE", "non-survivor" = "#F4A582")) +
+  labs(x = "Parameter Value", fill = "Outcome",
+       title = "Posterior Distributions: Survivor vs Non-Survivor") +
+  theme_sepsis()
+```
+
+## 6. Posterior Predictive Checks
+
+```{r ppc, fig.width=10, fig.height=8}
+# Extract predicted values
+temp_rep <- fit$draws("temp_rep", format = "matrix")
+weight_rep <- fit$draws("weight_rep", format = "matrix")
+glucose_rep <- fit$draws("glucose_rep", format = "matrix")
+
+# PPC for a representative survivor and non-survivor
+surv_idx    <- which(group_vec == 1)[1]
+nonsurv_idx <- which(group_vec == 2)[1]
+
+# Temperature PPC for survivor
+surv_temp_obs  <- obs_temp[surv_idx, obs_mask[surv_idx, ] == 1]
+surv_temp_pred <- temp_rep[, ((surv_idx - 1) * N_time + 1):(surv_idx * N_time)]
+surv_temp_pred <- surv_temp_pred[, obs_mask[surv_idx, ] == 1]
+surv_times     <- time_points[obs_mask[surv_idx, ] == 1]
+
+p_ppc_surv <- plot_ppc(surv_temp_pred, surv_temp_obs, surv_times) +
+  ggtitle(paste("PPC: Temperature -", animals[surv_idx], "(Survivor)"))
+
+# Temperature PPC for non-survivor
+nonsurv_temp_obs  <- obs_temp[nonsurv_idx, obs_mask[nonsurv_idx, ] == 1]
+nonsurv_temp_pred <- temp_rep[, ((nonsurv_idx - 1) * N_time + 1):(nonsurv_idx * N_time)]
+nonsurv_temp_pred <- nonsurv_temp_pred[, obs_mask[nonsurv_idx, ] == 1]
+nonsurv_times     <- time_points[obs_mask[nonsurv_idx, ] == 1]
+
+p_ppc_nonsurv <- plot_ppc(nonsurv_temp_pred, nonsurv_temp_obs, nonsurv_times) +
+  ggtitle(paste("PPC: Temperature -", animals[nonsurv_idx], "(Non-Survivor)"))
+
+p_ppc_surv / p_ppc_nonsurv
+```
+
+## 7. Model Comparison (LOO-CV)
+
+```{r loo}
+# Compute LOO for model comparison with phenomenological model
+loo_result <- fit$loo()
+print(loo_result)
+
+cat("\nPareto k diagnostics:\n")
+cat("  Good (k < 0.5):", sum(loo_result$diagnostics$pareto_k < 0.5), "\n")
+cat("  OK (0.5-0.7):", sum(loo_result$diagnostics$pareto_k >= 0.5 &
+                            loo_result$diagnostics$pareto_k < 0.7), "\n")
+cat("  Bad (k > 0.7):", sum(loo_result$diagnostics$pareto_k >= 0.7), "\n")
+```
+
+## 8. Predictive Inference: New Animal
+
+Given a partial trajectory (e.g., first 24h), can we predict outcome?
+
+```{r prediction}
+cat("Predictive inference framework:\n\n")
+cat("Given observations y_obs = {T(0), T(6), T(12), T(24), W(0), ..., G(24)},\n")
+cat("we can compute:\n\n")
+cat("  P(outcome = survivor | y_obs) via posterior predictive probability.\n\n")
+cat("This requires:\n")
+cat("  1. Sampling parameters from the posterior for each group\n")
+cat("  2. Computing the likelihood of y_obs under each group's model\n")
+cat("  3. Applying Bayes' rule with appropriate priors on outcome\n\n")
+cat("Implementation in the next notebook (06_complex_models).\n")
+```
+
+## 9. Save Results
+
+```{r save}
+fit$save_object(file.path(output_dir, "ode_stan_fit.rds"))
+saveRDS(stan_data, file.path(output_dir, "stan_data.rds"))
+saveRDS(loo_result, file.path(output_dir, "loo_result.rds"))
+
+cat("Bayesian estimation results saved to:", output_dir, "\n")
+```
+
+## Session Info
+
+```{r sessioninfo}
+sessionInfo()
+```
