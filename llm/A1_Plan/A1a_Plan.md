@@ -1,6 +1,6 @@
 # Plan - DiseaseCurves
 
-> Reconstructed on 2026-12-13 from `workflow/WORKFLOW.md`, the original prompt (`docs/00_AI_Generated/PromptSummary.md`) and the code. It records what exists; André has not reviewed it. All steps are `draft` and all decisions `proposed`. Where the code and the intent differ, the inbox has a `Q`.
+> Reconstructed on 2026-12-13 from `workflow/WORKFLOW.md`, the original prompt (`llm/Z_Notes/2026-02_original_prompt.md`) and the code. It records what exists; André has not reviewed it. All steps are `draft` and all decisions `proposed`. Where the code and the intent differ, the inbox has a `Q`.
 
 ## 1. Context
 

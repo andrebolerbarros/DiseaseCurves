@@ -156,3 +156,12 @@
 - **Changes:** inbox: opened `Q18` (priors for the new Stan parameters and for the move to `config/params`) and `Q19` (glucose `nlme` fallback); `Q16` was already open; Summary counts and step table updated. A1a: known limitations (nothing run, Stan changes syntax-checked only, stale notebook text, provisional defaults, survival as a threshold, comparison and prediction not built); planned work in S5 and S6.
 - **Commit:** the commit that adds this entry
 - **Next:** build the bounded vitals after André's go-ahead; answers to `Q16`, `Q18`, `Q19`.
+
+## 2026-12-13 - Original prompt moved into Z_Notes
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** André asked why `docs/00_AI_Generated` still existed next to `llm/`; chose to move the file to `Z_Notes`.
+- **Changes:** `git mv docs/00_AI_Generated/PromptSummary.md llm/Z_Notes/2026-02_original_prompt.md` (content unchanged, still never edited); empty `docs/` removed; references updated in README, A0 and A1a. The earlier migration plan note keeps the old path as a record.
+- **Commit:** the commit that adds this entry
+- **Next:** none

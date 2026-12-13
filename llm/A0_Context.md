@@ -23,7 +23,7 @@
 | `Z_Notes/` | Brainstorming notes, option comparisons (not binding) | planning chats |
 | `Logic.md` | Why this folder is organised this way | André + AI |
 
-Human-facing project docs (`README.md`, `workflow/WORKFLOW.md`, the `*Summary.md` files) stay where they are. Where they disagree with the code, raise a `Q`. Do not edit `docs/00_AI_Generated/PromptSummary.md`.
+Human-facing project docs (`README.md`, `workflow/WORKFLOW.md`, the `*Summary.md` files) stay where they are. Where they disagree with the code, raise a `Q`. Do not edit `llm/Z_Notes/2026-02_original_prompt.md` (the original prompt, moved from `docs/00_AI_Generated/PromptSummary.md` on 2026-12-13).
 
 ## Order of work
 

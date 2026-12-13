@@ -16,7 +16,6 @@ DiseaseCurves/
 │   ├── 00_rawdata/               # real data, read-only
 │   ├── 90_simulated/             # simulated data for development
 │   └── 01_data_preparation/ …    # intermediate outputs, one folder per step
-├── docs/                         # the original prompt (00_AI_Generated/PromptSummary.md)
 ├── llm/                          # plan, inbox and log for AI-assisted work
 ├── results/simulated/            # end-point results from simulated data (committed)
 └── workflow/                     # code only
