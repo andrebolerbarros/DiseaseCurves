@@ -1,4 +1,5 @@
 # Functions only: no top-level code that does work. Packages are attached by the caller.
+# full_sepsis_ode must match full_sepsis.stan (decision D10).
 
 #' Full sepsis ODE system with pathogen and immune dynamics
 #'
@@ -14,6 +15,8 @@
 #' @param pars Named list of parameters
 full_sepsis_ode <- function(t, state, pars) {
   with(as.list(c(state, pars)), {
+    P <- max(P, 1e-10)
+    I <- max(I, 1e-10)
 
     # Pathogen dynamics: growth - immune killing
     dP <- r_P * P * (1 - P / K_P) - alpha_P * I * P / (P + h_P)
@@ -21,16 +24,14 @@ full_sepsis_ode <- function(t, state, pars) {
     # Immune dynamics: basal production + pathogen-driven activation - death
     dI <- s_I + beta_I * P / (P + h_I) - d_I * I
 
-    # Temperature: homeostasis + inflammation (driven by both P and I)
-    inflammation <- f_T * P / (P + h_T) + g_T * I / (I + k_T)
-    dT <- alpha_T * (T0 - T) + inflammation
+    # Temperature: homeostasis + pathogen-driven inflammation
+    dT <- alpha_T * (T0 - T) + f_T * P / (P + h_P)
 
     # Weight: pathogen-driven wasting + recovery
-    dW <- -gamma_W * P / (P + h_W + 1e-6) + delta_W * (W0 - W) * pmax(0, 1 - P / K_P)
+    dW <- -gamma_W * P / (P + h_P + 1e-6) + delta_W * max(0, W0 - W) * max(0, 1 - P / K_P)
 
-    # Glucose: metabolic demand from pathogen load and immune activation
-    demand <- eta_G * (P + phi * I) / (P + phi * I + h_G + 1e-6)
-    dG <- -demand + kappa_G * (G0 - G)
+    # Glucose: demand from infection + homeostasis
+    dG <- -eta_G * P / (P + h_P + 1e-6) + kappa_G * (G0 - G)
 
     list(c(dP, dI, dT, dW, dG))
   })

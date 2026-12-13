@@ -2,11 +2,18 @@ suppressPackageStartupMessages({library(patchwork)})
 suppressPackageStartupMessages({library(tidyverse); library(deSolve); library(posterior)})
 s6 <- load_params(file.path(getOption("project.root"), "config", "params"))$s6
 
-test_that("full_sepsis_ode gives the hand-computed derivative without pathogen", {
+test_that("full_sepsis_ode matches the equations of full_sepsis.stan", {
   p <- full_ode_pars(s6, "survivor")
-  d <- full_sepsis_ode(0, c(P = 0, I = 1, T = 37, W = 100, G = 160), p)[[1]]
-  demand <- 50 * 0.5 / (0.5 + 1e5 + 1e-6)
-  expect_equal(unname(d), c(0, 0.1 - 0.1, 1.5 * 1 / 2, 0, -demand))
+  d <- full_sepsis_ode(0, c(P = p$h_P, I = 1, T = 37, W = 90, G = 160), p)[[1]]
+  half <- p$h_P / (2 * p$h_P)
+  expect_equal(unname(d), c(0.3 * 1e4 * (1 - 1e4 / 1e8) - 0.5 * 1 * half,
+                            0.1 + 2 * 1e4 / (1e4 + 1e5) - 0.1,
+                            2 * half,
+                            -5 * half + 0.02 * 10 * (1 - 1e4 / 1e8),
+                            -50 * half))
+  above <- full_sepsis_ode(0, c(P = 0, I = 1, T = 37, W = 110, G = 160), p)[[1]]
+  expect_equal(above[[4]], 0)   # no recovery term above baseline weight
+  expect_false(any(c("h_T", "h_W", "h_G", "g_T", "k_T", "phi") %in% names(p)))
 })
 
 test_that("the non-survivor full-model defaults differ where intended", {

@@ -138,9 +138,9 @@ Bayesian predictive framework for outcome classification.
 |----------|----------|
 | Pathogen P(t) | dP/dt = r_P * P * (1 - P/K_P) - alpha_P * I * P / (P + h_P) |
 | Immune I(t) | dI/dt = s_I + beta_I * P / (P + h_I) - d_I * I |
-| Temperature T(t) | dT/dt = alpha_T * (T0 - T) + f_T * P / (P + h_T) |
-| Weight W(t) | dW/dt = -gamma_W * P / (P + h_W) + delta_W * (W0 - W) * max(0, 1 - P/K_P) |
-| Glucose G(t) | dG/dt = -eta_G * P / (P + h_G) + kappa_G * (G0 - G) |
+| Temperature T(t) | dT/dt = alpha_T * (T0 - T) + f_T * P / (P + h_P) |
+| Weight W(t) | dW/dt = -gamma_W * P / (P + h_P) + delta_W * max(0, W0 - W) * max(0, 1 - P/K_P) |
+| Glucose G(t) | dG/dt = -eta_G * P / (P + h_P) + kappa_G * (G0 - G) |
 
 **Output:** Full model fit and forward simulations in `data/06_complex_models/`; outcome prediction is a placeholder
 

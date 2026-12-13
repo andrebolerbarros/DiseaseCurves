@@ -34,10 +34,10 @@ $$
 \frac{dP}{dt} &= r_P \cdot P \left(1 - \frac{P}{K_P}\right)
                 - \alpha_P \cdot \frac{I \cdot P}{P + h_P} \\[6pt]
 \frac{dI}{dt} &= s_I + \beta_I \cdot \frac{P}{P + h_I} - d_I \cdot I \\[6pt]
-\frac{dT}{dt} &= \alpha_T (T_0 - T) + f_T \cdot \frac{P}{P + h_T} \\[6pt]
-\frac{dW}{dt} &= -\gamma_W \cdot \frac{P}{P + h_W}
-                + \delta_W (W_0 - W) \cdot \max\!\left(0, 1 - \frac{P}{K_P}\right) \\[6pt]
-\frac{dG}{dt} &= -\eta_G \cdot \frac{P}{P + h_G} + \kappa_G (G_0 - G)
+\frac{dT}{dt} &= \alpha_T (T_0 - T) + f_T \cdot \frac{P}{P + h_P} \\[6pt]
+\frac{dW}{dt} &= -\gamma_W \cdot \frac{P}{P + h_P}
+                + \delta_W \max(0, W_0 - W) \cdot \max\!\left(0, 1 - \frac{P}{K_P}\right) \\[6pt]
+\frac{dG}{dt} &= -\eta_G \cdot \frac{P}{P + h_P} + \kappa_G (G_0 - G)
 \end{aligned}
 $$
 
