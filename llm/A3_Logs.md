@@ -147,3 +147,12 @@
 - **Changes:** all five accepted as recommended; A1a `D15` confirmed; proposal note marked accepted. `Q16` stays open until built.
 - **Commit:** the commit that adds this entry
 - **Next:** build S4 (R), S5 (Stan simple), S6 (R and Stan full); priors for the new Stan parameters are a proposal for André.
+
+## 2026-12-13 - Open questions and issues written to the markdowns
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** put the open questions and issues of DiseaseCurves in the respective markdowns.
+- **Changes:** inbox: opened `Q18` (priors for the new Stan parameters and for the move to `config/params`) and `Q19` (glucose `nlme` fallback); `Q16` was already open; Summary counts and step table updated. A1a: known limitations (nothing run, Stan changes syntax-checked only, stale notebook text, provisional defaults, survival as a threshold, comparison and prediction not built); planned work in S5 and S6.
+- **Commit:** the commit that adds this entry
+- **Next:** build the bounded vitals after André's go-ahead; answers to `Q16`, `Q18`, `Q19`.

@@ -127,7 +127,7 @@ None decided.
 
 - **Inputs:** `data/01_data_preparation/{master_vitals,animal_info}.csv`
 - **Outputs:** `data/05_bayesian_estimation/{ode_stan_fit,stan_data,loo_result}.rds`
-- **Technical choices:** `cmdstanr`; 4 chains, 500 warmup, 1000 sampling, `adapt_delta` 0.9, seed 42.
+- **Technical choices:** `cmdstanr`; 4 chains, 500 warmup, 1000 sampling, `adapt_delta` 0.9, seed 42. Planned: priors as data from `config/params` (A4a; `Q18`).
 - **Files:** `98_notebooks/05_bayesian_estimation.qmd`, `97_functions/R/05_bayesian_estimation.R`, `config/params/05_bayesian_estimation.yml`, `05_bayesian_estimation/stan/ode_sepsis.stan`
 - **Done when:** decision rule in §2 B is met.
 
@@ -148,7 +148,7 @@ None decided.
 
 - **Inputs:** `data/01_data_preparation/{master_vitals,master_terminal}.csv`, `data/05_bayesian_estimation/loo_result.rds`
 - **Outputs:** `data/06_complex_models/{full_stan_fit,stan_data_full,full_forward_simulation}.rds`
-- **Technical choices:** 4 chains, 300 warmup, 500 sampling, `adapt_delta` 0.85.
+- **Technical choices:** 4 chains, 300 warmup, 500 sampling, `adapt_delta` 0.85. Planned: bounded vitals and priors as data (`D15`, `Q16`, `Q18`).
 - **Files:** `98_notebooks/06_complex_models.qmd`, `05_bayesian_estimation/stan/full_sepsis.stan`, `97_functions/R/06_complex_models.R`, `config/params/06_complex_models.yml`
 - **Done when:** not defined. Model comparison and outcome prediction are planned but not built (`predict_outcome()` returns NA).
 
@@ -157,6 +157,11 @@ None decided.
 - Simulated data: any result only tests the code, not the biology.
 - Immune cells and CFU are terminal only, so their dynamics are weakly constrained.
 - Sacrifice time differs between outcomes, so terminal measurements are confounded with time.
+- Nothing has been rendered or fitted. The Stan changes of 2026-12-13 (`log_lik`, sacrifice time, per-vital masks) are checked for syntax only.
+- Notebook text (overview, equations, "Key observations", model-comparison remarks) predates the code changes and is rewritten after the notebooks have run (`D5` of the migration).
+- Default ODE parameter values are provisional (tuned by forward simulation to look like the simulator, `D15`); they are not estimates.
+- In the full model survival is a threshold effect: it depends on whether `alpha_P × I` exceeds `r_P` (`D15`); real data have to show where animals sit.
+- Model comparison (simple vs full) and outcome prediction (`predict_outcome()`) are planned, not built.
 
 ## 5. Software
 
