@@ -31,39 +31,10 @@ simple_sepsis_ode <- function(t, state, pars) {
   })
 }
 
-#' Default parameter values for simple ODE
-simple_ode_pars_survivor <- function() {
-  list(
-    r_S     = 0.15,   # severity growth rate
-    K_S     = 0.6,    # severity carrying capacity (moderate for survivors)
-    c_S     = 0.12,   # immune clearance rate (higher = better clearance)
-    alpha_T = 0.05,   # temperature regulation rate
-    beta_T  = 3.0,    # inflammatory fever drive
-    T0      = 37.0,   # baseline temperature
-    gamma_W = 8.0,    # weight loss rate from disease
-    delta_W = 0.03,   # weight recovery rate
-    W0      = 100.0,  # baseline weight (%)
-    eta_G   = 40.0,   # glucose consumption by disease
-    kappa_G = 0.04,   # glucose homeostasis rate
-    G0      = 160.0   # baseline glucose
-  )
-}
-
-simple_ode_pars_nonsurvivor <- function() {
-  list(
-    r_S     = 0.20,   # faster severity growth
-    K_S     = 1.0,    # higher ceiling
-    c_S     = 0.05,   # impaired clearance
-    alpha_T = 0.05,
-    beta_T  = 3.0,
-    T0      = 37.0,
-    gamma_W = 12.0,   # more weight loss
-    delta_W = 0.01,   # less recovery
-    W0      = 100.0,
-    eta_G   = 60.0,   # more glucose consumption
-    kappa_G = 0.03,   # weaker homeostasis
-    G0      = 160.0
-  )
+# Default parameters of one outcome group ("survivor" or "non-survivor").
+simple_ode_pars <- function(p, group) {
+  if (is.null(p$parameters[[group]])) stop("No parameters for group: ", group, call. = FALSE)
+  p$parameters[[group]]
 }
 
 #' Solve the simple ODE model
@@ -72,7 +43,7 @@ simple_ode_pars_nonsurvivor <- function() {
 #' @param times Time vector (hours)
 #' @param S0 Initial disease severity
 #' @return data.frame with columns: time, S, T, W, G
-solve_simple_ode <- function(pars, times = seq(0, 168, by = 1), S0 = 0.01) {
+solve_simple_ode <- function(pars, times, S0) {
   state <- c(S = S0, T = pars$T0, W = pars$W0, G = pars$G0)
   out <- ode(y = state, times = times, func = simple_sepsis_ode, parms = pars,
              method = "lsoda")
@@ -111,4 +82,100 @@ plot_ode_fit <- function(model_out, obs_data = NULL, outcome_label = "Model",
                  size = 1.5)
   }
   p
+}
+
+# Changes one parameter at a time around `base_pars` and solves the model for each multiplier.
+run_sensitivity <- function(base_pars, times, p) {
+  results <- list()
+  for (param in p$sensitivity$parameters) {
+    base_val <- base_pars[[param]]
+    for (mult in p$sensitivity$multipliers) {
+      pars_mod <- base_pars
+      pars_mod[[param]] <- base_val * mult
+      sol <- tryCatch(solve_simple_ode(pars_mod, times, p$S0), error = function(e) NULL)
+      if (!is.null(sol)) {
+        results[[length(results) + 1]] <- sol %>% mutate(parameter = param, multiplier = mult)
+      }
+    }
+  }
+  bind_rows(results) %>% mutate(multiplier = factor(multiplier))
+}
+
+plot_sensitivity <- function(sens) {
+  ggplot(sens, aes(x = time_hours, y = temperature, colour = multiplier, group = multiplier)) +
+    geom_line(linewidth = 0.8) +
+    facet_wrap(~ parameter, scales = "free_y") +
+    scale_colour_viridis_d(option = "C") +
+    labs(x = "Time (h)", y = "Temperature (C)", colour = "Multiplier",
+         title = "Parameter Sensitivity: Effect on Temperature") +
+    theme_sepsis()
+}
+
+vital_group_means <- function(vitals) {
+  vitals %>%
+    group_by(outcome, time_hours) %>%
+    summarise(
+      temp_mean = mean(temperature_C, na.rm = TRUE),
+      wt_mean   = mean(weight_pct, na.rm = TRUE),
+      gluc_mean = mean(glucose_mgdl, na.rm = TRUE),
+      .groups = "drop"
+    )
+}
+
+# Sum of squared scaled residuals. `par_vec` holds log parameters in the order of p$optim$parameters.
+# The template is the survivor parameter set for both groups (Q11).
+ode_residuals <- function(par_vec, data_group, time_obs, p) {
+  pars <- simple_ode_pars(p, "survivor")
+  pars[unlist(p$optim$parameters)] <- as.list(exp(par_vec))
+
+  sol <- tryCatch(solve_simple_ode(pars, time_obs, p$S0), error = function(e) NULL)
+  if (is.null(sol)) return(p$optim$failure_penalty)
+
+  scales <- p$residual_scales
+  r_temp <- (data_group$temp_mean - sol$temperature) / scales$temperature
+  r_wt   <- (data_group$wt_mean - sol$weight) / scales$weight
+  r_gluc <- (data_group$gluc_mean - sol$glucose) / scales$glucose
+
+  sum(r_temp^2 + r_wt^2 + r_gluc^2, na.rm = TRUE)
+}
+
+# Least-squares fit for one group, starting from that group's default values.
+fit_ode_ls <- function(data_group, time_obs, group, p) {
+  init <- log(unlist(simple_ode_pars(p, group)[unlist(p$optim$parameters)], use.names = FALSE))
+  opt <- optim(par = init, fn = ode_residuals, data_group = data_group, time_obs = time_obs, p = p,
+               method = p$optim$method, control = list(maxit = p$optim$maxit))
+  list(par = exp(opt$par), value = opt$value, convergence = opt$convergence)
+}
+
+plot_forward_sim <- function(sim_data, colours) {
+  panel <- function(column, ylab, title = NULL) {
+    ggplot(sim_data, aes(x = time_hours, y = .data[[column]], colour = outcome)) +
+      geom_line(linewidth = 1.2) +
+      scale_colour_manual(values = colours) +
+      labs(x = "Time (h)", y = ylab, title = title) +
+      theme_sepsis()
+  }
+  (panel("severity", "Disease Severity S(t)", "Latent Severity") /
+     panel("temperature", "Temperature (C)") /
+     panel("weight", "Weight (% baseline)") /
+     panel("glucose", "Glucose (mg/dL)")) +
+    plot_annotation(title = "Simple ODE Model: Forward Simulation",
+                    subtitle = "Default parameters for survivor (blue) vs non-survivor (red)")
+}
+
+plot_ode_overlay <- function(group_means, sim_data, colours) {
+  panel <- function(mean_column, sim_column, ylab, title) {
+    ggplot() +
+      geom_point(data = group_means, aes(x = time_hours, y = .data[[mean_column]], colour = outcome), size = 3) +
+      geom_line(data = sim_data, aes(x = time_hours, y = .data[[sim_column]], colour = outcome),
+                linewidth = 1, linetype = "dashed") +
+      scale_colour_manual(values = colours) +
+      labs(x = "Time (h)", y = ylab, title = title) +
+      theme_sepsis()
+  }
+  (panel("temp_mean", "temperature", "Temperature (C)", "Temperature: Data vs ODE") /
+     panel("wt_mean", "weight", "Weight (% baseline)", "Weight: Data vs ODE") /
+     panel("gluc_mean", "glucose", "Glucose (mg/dL)", "Glucose: Data vs ODE")) +
+    plot_annotation(title = "ODE Forward Simulation vs Observed Group Means",
+                    subtitle = "Dashed = model, points = data")
 }
