@@ -1,0 +1,37 @@
+# Step 6, full pathogen-immune model. Times in hours. Priors are in the Stan file.
+s6:
+  out_dir: workflow/06_complex_models      # moves in migration step 11
+  outputs:
+    fit: full_stan_fit.rds
+    stan_data: stan_data_full.rds
+    simulation: full_forward_simulation.rds
+  stan_file: workflow/05_bayesian_estimation/stan/full_sepsis.stan
+  parameters:                              # order matters
+    survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.5, h_P: 10000.0,
+                   s_I: 0.1, beta_I: 2.0, h_I: 100000.0, d_I: 0.1,
+                   alpha_T: 0.05, f_T: 2.0, h_T: 100000.0, g_T: 1.5, k_T: 1.0, T0: 37.0,
+                   gamma_W: 5.0, h_W: 100000.0, delta_W: 0.02, W0: 100.0,
+                   eta_G: 50.0, phi: 0.5, h_G: 100000.0, kappa_G: 0.04, G0: 160.0}
+    non-survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.15, h_P: 10000.0,
+                   s_I: 0.1, beta_I: 1.0, h_I: 100000.0, d_I: 0.15,
+                   alpha_T: 0.05, f_T: 2.0, h_T: 100000.0, g_T: 1.5, k_T: 1.0, T0: 37.0,
+                   gamma_W: 8.0, h_W: 100000.0, delta_W: 0.005, W0: 100.0,
+                   eta_G: 80.0, phi: 0.5, h_G: 100000.0, kappa_G: 0.02, G0: 160.0}
+  P0: 1000.0
+  I0: 0.5
+  times: {from: 0, to: 168, by: 0.5}
+  terminal:
+    cfu_prefix: cfu_                       # D8: mean log10 CFU over these columns
+    immune_column: neutrophils_pct         # D9
+    immune_divisor: 10
+  sampling:
+    seed: 42
+    chains: 4
+    parallel_chains: 4
+    iter_warmup: 300
+    iter_sampling: 500
+    adapt_delta: 0.85
+    max_treedepth: 10
+    refresh: 50
+  colour_scheme: viridisC
+  prior_survival: 0.5
