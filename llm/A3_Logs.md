@@ -19,3 +19,12 @@
 - **Changes:** `.gitignore` now excludes `data/` except `DataSummary.md`; A4a updated. `Q9` data part solved; `Q9` reduced to whether `llm/` is committed.
 - **Commit:** the commit that adds this entry
 - **Next:** answer `Q1`-`Q5`.
+
+## 2026-12-13 - Migration plan and its decisions
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5 (plan written by an Opus agent)
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** plan the migration to the A4a layout (`Q7`) and settle its open decisions.
+- **Changes:** `Z_Notes/2026-12-13_migration_plan.md` created; decisions D1-D7 recorded in its §7; note added to `Q8`; `Q4` corrected; `Q11` opened. No code changed.
+- **Commit:** the commit that adds this entry
+- **Next:** start the plan at step 0, when André asks.

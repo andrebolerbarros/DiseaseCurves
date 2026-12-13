@@ -6,14 +6,14 @@
 
 **Where we are:** 2026-12-13 — `llm/` set up. The pipeline is written but never run; simulated data only. Next: André answers §3.1 (start with the High entries Q1-Q5), then reviews the plan and approves steps.
 
-**Open:** Q: 10 · Plan: 0 · Code: 0 · Backlog: 0
+**Open:** Q: 11 · Plan: 0 · Code: 0 · Backlog: 0
 
 | Step | Name | Status | Last change | Open items |
 |---|---|---|---|---|
 | S1 | Data preparation | draft | 2026-12-13 | Q1 |
 | S2 | Exploratory analysis | draft | 2026-12-13 | — |
 | S3 | Phenomenological models | draft | 2026-12-13 | — |
-| S4 | ODE model (latent severity) | draft | 2026-12-13 | — |
+| S4 | ODE model (latent severity) | draft | 2026-12-13 | Q11 |
 | S5 | Bayesian estimation | draft | 2026-12-13 | Q2, Q3 |
 | S6 | Full mechanistic model | draft | 2026-12-13 | Q4, Q5, Q6, Q10 |
 
@@ -49,7 +49,7 @@ Project-wide: Q7, Q8, Q9.
   - **Resolution:**
   - **Feedback:**
 
-* Q4 (2026-12-13) · S6: `full_sepsis.stan` differs from the R ODE and `WORKFLOW.md`: it reuses `h_P` as half-saturation for temperature, weight and glucose, and drops the immune fever term and `phi`. Which is the intended model?
+* Q4 (2026-12-13) · S6: The full model exists in three versions. `full_sepsis.stan` reuses `h_P` as half-saturation for temperature, weight and glucose, and clamps `W0 - W` at zero. The R ODE has separate `h_T`, `h_W`, `h_G`, an immune fever term and `phi`; `WORKFLOW.md` and notebook 06 have the separate half-saturations but neither the immune term nor `phi`. Which is the intended model?
   - **Priority:** High
   - **Status:** Open
   - **Resolution:**
@@ -78,6 +78,7 @@ Project-wide: Q7, Q8, Q9.
   - **Status:** Open
   - **Resolution:**
   - **Feedback:**
+    C: decided by André in chat (migration plan D2, D3); stays open until migration step 11.
 
 * Q9 (2026-12-13) · all: The repo is on GitHub. Do you want `llm/` itself committed to it?
   - **Priority:** Moderate
@@ -87,6 +88,12 @@ Project-wide: Q7, Q8, Q9.
 
 * Q10 (2026-12-13) · S6: The simple-vs-full model comparison and `predict_outcome()` are placeholders, `simple_sepsis.stan` is unused, and `00_disease_curves_scratch.qmd` is a Python scratchpad outside the pipeline. Build, or drop?
   - **Priority:** Light
+  - **Status:** Open
+  - **Resolution:**
+  - **Feedback:**
+
+* Q11 (2026-12-13) · S4: In notebook 04, `ode_residuals` starts from the survivor parameters for both groups and optimises six of them, so the non-survivor fit keeps the survivor values of `delta_W` and `kappa_G`. Proposal: pass each group's own defaults.
+  - **Priority:** Moderate
   - **Status:** Open
   - **Resolution:**
   - **Feedback:**
