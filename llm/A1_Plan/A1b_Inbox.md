@@ -4,18 +4,18 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Next: `Q16` (full-model equations) and `Q17`; then Stan priors as data.
+**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Next: propose the bounded-vitals equations (`Q16`, `D14`); then Stan priors as data.
 
-**Open:** Q: 2 · Plan: 0 · Code: 0 · Backlog: 0
+**Open:** Q: 1 · Plan: 0 · Code: 0 · Backlog: 0
 
 | Step | Name | Status | Last change | Open items |
 |---|---|---|---|---|
 | S1 | Data preparation | draft | 2026-12-13 | — |
 | S2 | Exploratory analysis | draft | 2026-12-13 | — |
 | S3 | Phenomenological models | draft | 2026-12-13 | — |
-| S4 | ODE model (latent severity) | draft | 2026-12-13 | — |
-| S5 | Bayesian estimation | draft | 2026-12-13 | Q17 |
-| S6 | Full mechanistic model | draft | 2026-12-13 | Q16, Q17 |
+| S4 | ODE model (latent severity) | draft | 2026-12-13 | Q16 |
+| S5 | Bayesian estimation | draft | 2026-12-13 | — |
+| S6 | Full mechanistic model | draft | 2026-12-13 | Q16 |
 
 Project-wide: —.
 
@@ -46,12 +46,9 @@ Project-wide: —.
   - **Status:** Open
   - **Resolution:**
   - **Feedback:**
+    A: (chat, 2026-12-13) bounded vitals: each vital relaxes towards a target set by the driver; review the full model's pathogen clearance in the same pass.
+    C: recorded as `D14` in A1a; equations and defaults to be proposed, not built yet.
 
-* Q17 (2026-12-13) · S5, S6: When a vital is missing at an animal's first time point, `build_obs_matrices()` now stops, because the baselines are taken from it. Is stopping right, or should the baseline be the first measured value (or a separate baseline column)?
-  - **Priority:** Light
-  - **Status:** Open
-  - **Resolution:**
-  - **Feedback:**
 
 ### 3.2 Plan review
 

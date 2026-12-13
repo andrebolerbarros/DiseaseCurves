@@ -100,6 +100,7 @@ None decided.
 - **Decisions:**
   - `D4` (2026-12-13, proposed): `dS/dt = r_S·S·(1 - S/K_S) - c_S·S`; T, W, G driven by S with homeostatic return (equations in `WORKFLOW.md`, step 4).
   - `D5` (2026-12-13, proposed): least-squares residuals scaled by 2 °C, 5 % and 20 mg/dL; initial S = 0.01.
+  - `D14` (2026-12-13, confirmed, S4 and S6): the vitals are bounded: each relaxes towards a target set by the disease driver (severity in S4, pathogen in S6), so temperature can fall below baseline and weight and glucose cannot go negative. Equations and default values not decided yet (`Q16`); changing them sends S4-S6 back through the migration checks.
 
 #### B - Implementation
 

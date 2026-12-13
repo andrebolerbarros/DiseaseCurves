@@ -120,3 +120,12 @@
   - Checks: unit tests pass; notebooks parse; the three remaining Stan files pass `check_syntax` (`cmdstanr`, path `/opt/conda/envs/R/bin/cmdstan`). Nothing rendered or sampled; the Stan changes for `Q2`, `Q5`, `Q13` are untested beyond syntax.
 - **Commit:** `a6e03fe`, `3dbca25`, `c1210dd`, `2b8d9be`, `8092200`, `a434de0`, `84c34cd`, `475b442`; `Q10` and the inbox update are the commit that adds this entry
 - **Next:** `Q16` and `Q17`; Stan priors as data (A4a).
+
+## 2026-12-13 - Answers to Q16 and Q17
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** go through the open questions.
+- **Changes:** `Q16`: bounded vitals chosen, recorded as A1a `D14`; the simple model has the same problem (non-survivors reach 82 °C and negative weight); stays open until built. `Q17` solved and removed: a missing baseline stops the data builder (current behaviour).
+- **Commit:** the commit that adds this entry
+- **Next:** propose equations and defaults for `D14`.
