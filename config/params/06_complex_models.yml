@@ -24,6 +24,7 @@ s6:
     cfu_prefix: cfu_                       # D8: mean log10 CFU over these columns
     immune_column: neutrophils_pct         # D9
     immune_divisor: 10
+    time_column: sacrifice_hour            # D12: terminal values are compared at this hour
   sampling:
     seed: 42
     chains: 4

@@ -29,11 +29,14 @@ test_that("solve_full_ode returns the named states from their initial values", {
 })
 
 test_that("terminal_observations averages CFU, scales immune cells and flags absent animals", {
-  term <- tibble(animal_id = "a", cfu_x = 2, cfu_y = 4, neutrophils_pct = 30)
+  term <- tibble(animal_id = "a", cfu_x = 2, cfu_y = 4, neutrophils_pct = 30, sacrifice_hour = 54)
   o <- terminal_observations(term, c("a", "b"), s6$terminal)
   expect_equal(o$obs_pathogen_log10, c(3, 0))
   expect_equal(o$obs_immune, c(3, 0))
   expect_equal(o$has_pathogen, c(1L, 0L))
+  expect_equal(o$sacrifice_time, c(54, 0))
+  term$sacrifice_hour <- NA
+  expect_error(terminal_observations(term, "a", s6$terminal), "No sacrifice time")
 })
 
 test_that("an unknown group stops and predict_outcome is still a placeholder", {

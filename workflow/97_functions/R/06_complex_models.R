@@ -87,7 +87,7 @@ terminal_observations <- function(terminal, animals, p) {
     mutate(mean_cfu_log10 = rowMeans(pick(starts_with(p$cfu_prefix)), na.rm = TRUE))
   n <- length(animals)
   out <- list(obs_pathogen_log10 = rep(0, n), has_pathogen = rep(0L, n),
-              obs_immune = rep(0, n), has_immune = rep(0L, n))
+              obs_immune = rep(0, n), has_immune = rep(0L, n), sacrifice_time = rep(0, n))
   for (i in seq_len(n)) {
     row <- matched %>% filter(animal_id == animals[i])
     if (nrow(row) == 1) {
@@ -95,6 +95,8 @@ terminal_observations <- function(terminal, animals, p) {
       out$has_pathogen[i] <- 1L
       out$obs_immune[i] <- row[[p$immune_column]] / p$immune_divisor
       out$has_immune[i] <- 1L
+      if (is.na(row[[p$time_column]])) stop("No sacrifice time for ", animals[i], call. = FALSE)
+      out$sacrifice_time[i] <- row[[p$time_column]]
     }
   }
   out

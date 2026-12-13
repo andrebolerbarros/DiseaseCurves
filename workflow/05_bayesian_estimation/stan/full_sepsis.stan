@@ -88,6 +88,9 @@ data {
   array[N_animals] real obs_immune;  // relative immune level at sacrifice
   array[N_animals] int<lower=0,upper=1> has_immune;
 
+  // Hour of sacrifice of each animal (0 when it has no terminal data)
+  array[N_animals] real<lower=0> sacrifice_time;
+
   // Baselines
   array[N_animals] real baseline_temp;
   array[N_animals] real baseline_weight;
@@ -174,9 +177,24 @@ transformed parameters {
       pred_glucose[i, t] = sol[t - 1][5];
     }
 
-    // Terminal predictions (last time point or death time)
-    pred_pathogen[i] = log10(fmax(sol[N_time - 1][1], 1));  // log10 CFU
-    pred_immune[i]   = sol[N_time - 1][2];
+    // Terminal predictions at the animal's own sacrifice time: continue from
+    // the last observation time at or before it
+    {
+      int k = 1;
+      for (t in 1:N_time) {
+        if (times[t] <= sacrifice_time[i]) k = t;
+      }
+      vector[5] y_end = y0;
+      if (k > 1) y_end = sol[k - 1];
+      if (sacrifice_time[i] > times[k]) {
+        array[1] vector[5] last = ode_rk45(
+          full_sepsis_ode, y_end, times[k], {sacrifice_time[i]}, theta, x_r, x_i
+        );
+        y_end = last[1];
+      }
+      pred_pathogen[i] = log10(fmax(y_end[1], 1));  // log10 CFU
+      pred_immune[i]   = y_end[2];
+    }
   }
 }
 
