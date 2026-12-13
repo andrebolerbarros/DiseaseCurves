@@ -1,0 +1,26 @@
+# Step 3, phenomenological models. Times in the models are in days.
+s3:
+  out_dir: workflow/03_phenomenological_models    # moves in migration step 11
+  outputs:
+    temperature: temp_model.rds
+    weight: weight_model.rds
+    glucose: glucose_model.rds
+    predictions: population_predictions.csv
+  grid_hours: {from: 0, to: 168, by: 1}
+  control: {maxIter: 200, pnlsTol: 0.01}
+  temperature:
+    start_nlme: [37, 0, 2, -1, 0.5, 2]     # baseline (+ non-survivor), A (+ non-survivor), alpha, gamma
+    start_nls:
+      survivor: {baseline: 37, A: 2, alpha: 0.5, gamma: 2}
+      non-survivor: {baseline: 37, A: 2, alpha: 0.3, gamma: 2}
+    nls_maxiter: 200
+  weight:
+    start_nlme: [100, 10, 5, 0.5, 0.3]     # W0, delta (+ non-survivor), k (+ non-survivor)
+    start_nls:
+      survivor: {W0: 100, delta: 10, k: 0.5}
+      non-survivor: {W0: 100, delta: 20, k: 0.5}
+  glucose:
+    start_nlme: [160, 30, 40, 0.3, 0.2]    # G0, drop (+ non-survivor), k (+ non-survivor)
+    start_nls:
+      survivor: {G0: 160, drop: 30, k: 0.3}
+      non-survivor: {G0: 160, drop: 80, k: 0.3}
