@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Next: your answers to the bounded-vitals proposal (`Q16`, `D15`); then build it and move the Stan priors into `config/params`.
+**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Next: build the bounded vitals (`Q16`, `D15`) and move the Stan priors into `config/params`.
 
 **Open:** Q: 1 · Plan: 0 · Code: 0 · Backlog: 0
 
@@ -47,7 +47,7 @@ Project-wide: —.
   - **Resolution:**
   - **Feedback:**
     A: (chat, 2026-12-13) bounded vitals: each vital relaxes towards a target set by the driver; review the full model's pathogen clearance in the same pass.
-    C: recorded as `D14` in A1a. Proposal written: `Z_Notes/2026-12-13_bounded_vitals_proposal.md` (`D15`); waiting for your answers to D-a to D-e.
+    C: recorded as `D14` in A1a. Proposal written: `Z_Notes/2026-12-13_bounded_vitals_proposal.md` (`D15`); D-a to D-e answered as recommended (`D15` confirmed); to be built.
 
 
 ### 3.2 Plan review

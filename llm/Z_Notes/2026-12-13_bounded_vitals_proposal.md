@@ -1,6 +1,6 @@
 # Proposal: bounded vitals (Q16, D14)
 
-Status: **proposal, nothing built.** The equations and default values are science choices, so they are yours to accept or change. Written 2026-12-13 by Claude Sonnet 5.5.
+Status: **accepted by André on 2026-12-13 (D-a to D-e, all as recommended); nothing built yet.** Written 2026-12-13 by Claude Sonnet 5.5.
 
 ## 1. Problem
 
@@ -73,7 +73,7 @@ Note for the full model: the group difference is whether `alpha_P × I` exceeds 
 - **Checks**: unit tests and `check_syntax` only; this is a behaviour change, so the old-versus-new comparisons no longer apply. Nothing is fitted.
 - One commit for S4 (R side), one for S5 (Stan simple), one for S6 (R and Stan full).
 
-## 5. Decisions for you
+## 5. Decisions (answered 2026-12-13: D-a ramp, D-b fixed t_c, D-c per-cell killing, D-d fixed rho, D-e provisional defaults)
 
 - **D-a** Simple model: let survivors recover by ramping clearance (`t_c`, adds one parameter), or keep the plateau? (Recommended: ramp; without it a survivor can never return to baseline.)
 - **D-b** If ramped: fix `t_c = 48 h` as a setting in YAML and pass it to Stan as data (recommended for the first version), or estimate it?

@@ -138,3 +138,12 @@
 - **Changes:** added `Z_Notes/2026-12-13_bounded_vitals_proposal.md`; A1a `D15` (proposed); `Q16` feedback line. Default values were only checked by forward simulation in a scratch script outside the repository; no code in the repository changed.
 - **Commit:** the commit that adds this entry
 - **Next:** André's answers to D-a to D-e.
+
+## 2026-12-13 - Bounded-vitals decisions
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** go through D-a to D-e.
+- **Changes:** all five accepted as recommended; A1a `D15` confirmed; proposal note marked accepted. `Q16` stays open until built.
+- **Commit:** the commit that adds this entry
+- **Next:** build S4 (R), S5 (Stan simple), S6 (R and Stan full); priors for the new Stan parameters are a proposal for André.

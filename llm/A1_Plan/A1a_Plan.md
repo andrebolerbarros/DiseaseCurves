@@ -101,7 +101,7 @@ None decided.
   - `D4` (2026-12-13, proposed): `dS/dt = r_S·S·(1 - S/K_S) - c_S·S`; T, W, G driven by S with homeostatic return (equations in `WORKFLOW.md`, step 4).
   - `D5` (2026-12-13, proposed): least-squares residuals scaled by 2 °C, 5 % and 20 mg/dL; initial S = 0.01.
   - `D14` (2026-12-13, confirmed, S4 and S6): the vitals are bounded: each relaxes towards a target set by the disease driver (severity in S4, pathogen in S6), so temperature can fall below baseline and weight and glucose cannot go negative. Equations and default values not decided yet (`Q16`); changing them sends S4-S6 back through the migration checks.
-  - `D15` (2026-12-13, proposed, S4 and S6): equations and default values for the bounded vitals are in `Z_Notes/2026-12-13_bounded_vitals_proposal.md` (decision points D-a to D-e); not built.
+  - `D15` (2026-12-13, confirmed, S4 and S6): bounded vitals as in `Z_Notes/2026-12-13_bounded_vitals_proposal.md`: simple-model clearance ramps with time (`t_c` fixed at 48 h, set in config, passed to Stan as data); full-model killing per cell (`alpha_P I P`), so `h_P` no longer appears in killing (amends `D10`); hypothermia through a second saturation with `rho` fixed at 1000; default values provisional. Not built yet.
 
 #### B - Implementation
 
