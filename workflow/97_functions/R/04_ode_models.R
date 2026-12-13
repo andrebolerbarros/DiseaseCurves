@@ -123,9 +123,9 @@ vital_group_means <- function(vitals) {
 }
 
 # Sum of squared scaled residuals. `par_vec` holds log parameters in the order of p$optim$parameters.
-# The template is the survivor parameter set for both groups (Q11).
-ode_residuals <- function(par_vec, data_group, time_obs, p) {
-  pars <- simple_ode_pars(p, "survivor")
+# The other parameters are the defaults of `group`.
+ode_residuals <- function(par_vec, data_group, time_obs, p, group) {
+  pars <- simple_ode_pars(p, group)
   pars[unlist(p$optim$parameters)] <- as.list(exp(par_vec))
 
   sol <- tryCatch(solve_simple_ode(pars, time_obs, p$S0), error = function(e) NULL)
@@ -142,7 +142,7 @@ ode_residuals <- function(par_vec, data_group, time_obs, p) {
 # Least-squares fit for one group, starting from that group's default values.
 fit_ode_ls <- function(data_group, time_obs, group, p) {
   init <- log(unlist(simple_ode_pars(p, group)[unlist(p$optim$parameters)], use.names = FALSE))
-  opt <- optim(par = init, fn = ode_residuals, data_group = data_group, time_obs = time_obs, p = p,
+  opt <- optim(par = init, fn = ode_residuals, data_group = data_group, time_obs = time_obs, p = p, group = group,
                method = p$optim$method, control = list(maxit = p$optim$maxit))
   list(par = exp(opt$par), value = opt$value, convergence = opt$convergence)
 }

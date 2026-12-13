@@ -30,6 +30,13 @@ test_that("plot_ode_fit uses the given colours, with and without observations", 
   expect_equal(unique(b$data[[2]]$colour), "#111111")
 })
 
+test_that("residuals start from the defaults of the group being fitted", {
+  means <- data.frame(temp_mean = 37, wt_mean = 100, gluc_mean = 160)
+  x <- log(unlist(simple_ode_pars(s4, "survivor")[unlist(s4$optim$parameters)], use.names = FALSE))
+  expect_false(isTRUE(all.equal(ode_residuals(x, means, 0:48, s4, "survivor"),
+                                ode_residuals(x, means, 0:48, s4, "non-survivor"))))
+})
+
 test_that("an unknown group stops", {
   expect_error(simple_ode_pars(s4, "x"), "No parameters")
 })
@@ -39,7 +46,7 @@ test_that("ode_residuals returns the penalty when the solver fails", {
   p$parameters$survivor$r_S <- NULL
   p$optim$parameters <- list()
   means <- data.frame(temp_mean = 37, wt_mean = 100, gluc_mean = 160)
-  expect_equal(suppressWarnings(ode_residuals(numeric(0), means, 0:1, p)), p$optim$failure_penalty)
+  expect_equal(suppressWarnings(ode_residuals(numeric(0), means, 0:1, p, "survivor")), p$optim$failure_penalty)
 })
 
 test_that("sensitivity, group means, least squares and ODE plots", {
@@ -58,7 +65,7 @@ test_that("sensitivity, group means, least squares and ODE plots", {
   p$optim$maxit <- 20
   fit <- fit_ode_ls(dat, obs, "survivor", p)
   expect_length(fit$par, 6)
-  expect_lte(fit$value, ode_residuals(init, dat, obs, p))
+  expect_lte(fit$value, ode_residuals(init, dat, obs, p, "survivor"))
 
   sim <- solve_simple_ode(simple_ode_pars(s4, "survivor"), times, s4$S0) %>% mutate(outcome = "survivor")
   for (g in list(plot_forward_sim(sim, colours), plot_sensitivity(sens), plot_ode_overlay(means, sim, colours))) {
