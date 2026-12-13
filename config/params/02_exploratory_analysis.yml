@@ -1,0 +1,4 @@
+# Step 2, exploratory analysis.
+s2:
+  smoother_rates: loess          # trend line of the rates of change
+  smoother_correlation: lm       # temperature-glucose relationship
