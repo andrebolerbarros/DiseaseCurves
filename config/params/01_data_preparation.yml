@@ -1,0 +1,19 @@
+# Step 1, data preparation.
+s1:
+  input_dir: data/01_raw          # moves in migration step 11
+  out_dir: data/02_processed      # moves in migration step 11
+  vitals_file: vital_parameters.xlsx
+  terminal_file: terminal_measurements.xlsx
+  sheets:
+    animals: animal_info
+    vitals: vital_parameters
+    terminal: terminal_measurements
+  plausible_ranges:               # values outside are flagged, not removed (D1)
+    temperature_C: [25, 42]
+    weight_pct: [50, 110]
+    glucose_mgdl: [10, 400]
+  outputs:
+    vitals: master_vitals.csv
+    vitals_long: master_vitals_long.csv
+    terminal: master_terminal.csv
+    animals: animal_info.csv

@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: steps 1-4 of 12 done, next is step 5 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
+**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: steps 1-5 of 12 done, next is step 6 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
 
 **Open:** Q: 11 · Plan: 0 · Code: 0 · Backlog: 0
 
@@ -125,7 +125,7 @@ Not run yet.
 ##### 05_bayesian_estimation.R (+ test) — S5 · not yet reviewed
 ##### 06_complex_models.R (+ test) — S6 · not yet reviewed
 ##### 90_simulate.R (+ test), 90_simulate_data.R — S1 · not yet reviewed
-##### 01_data_preparation.R — S1 · not yet reviewed
+##### 01_data_preparation.R (+ test) — S1 · not yet reviewed
 ##### ode_sepsis.stan — S5 · not yet reviewed
 ##### full_sepsis.stan — S6 · not yet reviewed
 ##### simple_sepsis.stan — unused · not yet reviewed

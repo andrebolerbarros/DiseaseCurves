@@ -64,3 +64,12 @@
 - **Changes:** `00_generate_simulated_data.R` replaced by `97_functions/R/90_simulate.R`, `config/params/90_simulate.yml` and runner `99_scripts/90_simulate_data.R`; tests plus temporary `tests/legacy/legacy_90.R`. Seed-42 tables identical to the old code. Output folders unchanged, so `Q1` still applies. The `rstudioapi` fallback for finding the project root was dropped. The stop message in `01_data_preparation.R` still names the old script until step 5 removes that file.
 - **Commit:** the commit that adds this entry
 - **Next:** migration step 5 (data preparation).
+
+## 2026-12-13 - Q7 step 5: data preparation (S1)
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** migration step 5.
+- **Changes:** added `97_functions/R/01_data_preparation.R`, `config/params/01_data_preparation.yml`, tests and temporary `legacy_01.R`; notebook 01 calls the functions; `01_data_preparation.R` script deleted. Added from the script (decision 1): typing of `animal_info` and a stop on a missing input file. CSV outputs identical to the old notebook code on a tiny and on the simulated input. Notebook parses; not rendered.
+- **Commit:** the commit that adds this entry
+- **Next:** migration step 6 (exploratory analysis).
