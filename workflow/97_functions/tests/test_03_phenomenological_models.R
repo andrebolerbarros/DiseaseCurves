@@ -16,6 +16,13 @@ test_that("fits converge on model-shaped data and give one curve per outcome", {
   expect_length(ggplot_build(p)$data, 2)
 })
 
+test_that("a failed prediction stops and names the vital", {
+  params <- load_params(file.path(getOption("project.root"), "config", "params"))
+  expect_error(build_population_predictions(list(temperature = "x", weight = "x", glucose = "x"),
+                                            params$s3$grid_hours, params$outcome$levels),
+               "Prediction failed for temperature")
+})
+
 test_that("an unknown vital stops", {
   expect_error(vital_model_spec("x"), "Unknown vital")
 })

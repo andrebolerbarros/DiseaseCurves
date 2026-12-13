@@ -98,19 +98,23 @@ predict_curve <- function(model, newdata, outcome_label) {
   }
 }
 
-# Population curves of the three vitals for each outcome. A failed prediction gives NA (Q14).
+# Population curves of the three vitals for each outcome. A failed prediction stops, naming the vital.
 build_population_predictions <- function(models, grid_hours, outcome_levels) {
   t_pred <- seq(grid_hours$from, grid_hours$to, by = grid_hours$by)
-  safe <- function(model, nd, out) tryCatch(predict_curve(model, nd, out), error = function(e) rep(NA, length(t_pred)))
+  safe <- function(vital, nd, out) {
+    tryCatch(predict_curve(models[[vital]], nd, out), error = function(e) {
+      stop("Prediction failed for ", vital, " (", out, "): ", conditionMessage(e), call. = FALSE)
+    })
+  }
   pred_list <- lapply(outcome_levels, function(out) {
     nd <- tibble(t = t_pred / 24, time_hours = t_pred,
                  outcome = factor(out, levels = outcome_levels), animal_id = "population")
     tibble(
       time_hours = t_pred,
       outcome = out,
-      temp_pred    = safe(models$temperature, nd, out),
-      weight_pred  = safe(models$weight, nd, out),
-      glucose_pred = safe(models$glucose, nd, out)
+      temp_pred    = safe("temperature", nd, out),
+      weight_pred  = safe("weight", nd, out),
+      glucose_pred = safe("glucose", nd, out)
     )
   })
   bind_rows(pred_list) %>% mutate(outcome = factor(outcome, levels = outcome_levels))
