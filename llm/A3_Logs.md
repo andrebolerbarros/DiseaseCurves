@@ -165,3 +165,12 @@
 - **Changes:** `git mv docs/00_AI_Generated/PromptSummary.md llm/Z_Notes/2026-02_original_prompt.md` (content unchanged, still never edited); empty `docs/` removed; references updated in README, A0 and A1a. The earlier migration plan note keeps the old path as a record.
 - **Commit:** the commit that adds this entry
 - **Next:** none
+
+## 2026-12-13 - README updated to the new structure
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** update the README with the new structure; blank line before every bullet list; commits without the AI as author.
+- **Changes:** README directory tree now shows the pointer files, the `llm/` contents and the workflow summaries; new "AI-assisted work" section; blank line added before the bullet list under "Repo Summaries"; "Restructured" date updated. From now on commits carry no `Co-Authored-By` trailer.
+- **Commit:** the commit that adds this entry
+- **Next:** none
