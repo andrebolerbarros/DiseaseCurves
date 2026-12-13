@@ -12,3 +12,26 @@ test_that("plot_ppc draws at most n_draws lines in the given colour", {
   expect_equal(length(unique(b$data[[1]]$group)), 2)
   expect_equal(unique(b$data[[1]]$colour), "#111111")
 })
+
+test_that("build_obs_matrices masks missing cells and fills partial gaps only when asked", {
+  v <- tibble(animal_id = c("a", "a", "b"), time_hours = c(0, 6, 0),
+              temperature_C = c(37, NA, 38), weight_pct = c(100, NA, NA), glucose_mgdl = c(150, NA, 140))
+  m <- build_obs_matrices(v)
+  expect_equal(m$obs_mask, matrix(c(1L, 1L, 0L, 0L), 2))
+  expect_equal(m$obs_weight, matrix(c(100, 0, 0, 0), 2))
+  expect_true(is.na(build_obs_matrices(v, fill_na = FALSE)$obs_weight[2, 1]))
+})
+
+test_that("rep_columns takes a contiguous block (current behaviour, Q3)", {
+  m <- matrix(1:12, 2)
+  expect_equal(rep_columns(m, 2, 3), m[, 4:6])
+})
+
+test_that("posterior comparison and Pareto-k counts", {
+  d <- as.data.frame(setNames(rep(list(0), 6), paste0(rep(c("log_r_S", "log_K_S", "log_c_S"), each = 2), c("[1]", "[2]"))), check.names = FALSE)
+  cmp <- posterior_group_comparison(d)
+  expect_equal(cmp$value, rep(1, 6))
+  expect_setequal(cmp$group, c("survivor", "non-survivor"))
+  expect_equal(pareto_k_counts(c(0.1, 0.5, 0.7, 0.9), c(0.5, 0.7)), c(good = 1L, ok = 1L, bad = 2L))
+  expect_length(plot_group_posteriors(cmp, c(survivor = "#111111", "non-survivor" = "#222222"))$layers, 1)
+})
