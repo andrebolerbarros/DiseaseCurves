@@ -29,23 +29,24 @@ Bayesian predictive framework for outcome classification.
 
 ## Steps
 
-### Step 1: Data Preparation (`01_data_preparation/`)
+### Step 1: Data Preparation
 
-**Script:** `99_scripts/00_generate_simulated_data.R` (for development)
-**Script:** `99_scripts/01_data_preparation.R`
+**Script:** `99_scripts/90_simulate_data.R` (simulated data, for development)
+**Functions:** `97_functions/R/01_data_preparation.R`, `90_simulate.R`
 **Notebook:** `98_notebooks/01_data_preparation.qmd`
 
-- Read raw Excel files from `data/01_raw/`
+- Read raw Excel files from `s1.input_dir` (`data/90_simulated/`; `data/00_rawdata/` for real data)
 - Validate and clean data (flag implausible values, handle missing data)
 - Compute derived variables (change from baseline, rates of change)
-- Produce master CSVs in `data/02_processed/`
+- Produce master CSVs in `data/01_data_preparation/`
 
-**Input:** `data/01_raw/vital_parameters.xlsx`, `data/01_raw/terminal_measurements.xlsx`
-**Output:** `data/02_processed/master_vitals.csv`, `data/02_processed/master_terminal.csv`
+**Input:** `vital_parameters.xlsx`, `terminal_measurements.xlsx`
+**Output:** `master_vitals.csv`, `master_vitals_long.csv`, `master_terminal.csv`, `animal_info.csv` in `data/01_data_preparation/`
 
-### Step 2: Exploratory Data Analysis (`02_exploratory_analysis/`)
+### Step 2: Exploratory Data Analysis
 
 **Notebook:** `98_notebooks/02_exploratory_analysis.qmd`
+**Functions:** `97_functions/R/02_exploratory_analysis.R`
 
 - Visualise individual trajectories (temperature, weight, glucose)
 - Compare group means (survivor vs non-survivor) with confidence ribbons
@@ -54,12 +55,12 @@ Bayesian predictive framework for outcome classification.
 - Explore terminal measurements (CFU, immune cells)
 - Identify key dynamical features for model specification
 
-**Output:** Plots and summary tables in `02_exploratory_analysis/`
+**Output:** Plots and summary tables in the rendered report
 
-### Step 3: Phenomenological Models (`03_phenomenological_models/`)
+### Step 3: Phenomenological Models
 
 **Notebook:** `98_notebooks/03_phenomenological_models.qmd`
-**Dependencies:** `99_scripts/02_model_functions.R`, `99_scripts/03_plotting_utils.R`
+**Functions:** `97_functions/R/03_phenomenological_models.R`
 
 - Fit nonlinear mixed-effects models to each vital parameter
 - Estimate group-level and individual-level curve parameters
@@ -69,12 +70,12 @@ Bayesian predictive framework for outcome classification.
   - Glucose: exponential decline to plateau
 - Extract parameter estimates to inform ODE model priors
 
-**Output:** Fitted model objects, population-level predictions
+**Output:** Fitted model objects and population-level predictions in `data/03_phenomenological_models/`
 
-### Step 4: ODE Mechanistic Models (`04_ode_models/`)
+### Step 4: ODE Mechanistic Models
 
 **Notebook:** `98_notebooks/04_ode_models.qmd`
-**Dependencies:** `99_scripts/02_model_functions.R`
+**Functions:** `97_functions/R/04_ode_models.R`
 
 - Define coupled ODE system: latent severity driving all vital parameters
 - Forward simulation with default parameters (qualitative validation)
@@ -95,11 +96,12 @@ Bayesian predictive framework for outcome classification.
 - Survivors: lower K_S (severity ceiling), higher c_S (clearance), higher recovery rates
 - Non-survivors: higher K_S, lower c_S, weaker recovery
 
-**Output:** Optimised parameters, forward simulation data
+**Output:** Optimised parameters and forward simulation in `data/04_ode_models/`
 
-### Step 5: Bayesian Parameter Estimation (`05_bayesian_estimation/`)
+### Step 5: Bayesian Parameter Estimation
 
 **Notebook:** `98_notebooks/05_bayesian_estimation.qmd`
+**Functions:** `97_functions/R/05_bayesian_estimation.R`
 **Stan models:** `05_bayesian_estimation/stan/simple_sepsis.stan`, `ode_sepsis.stan`
 
 - Compile and run Stan ODE model
@@ -115,11 +117,12 @@ Bayesian predictive framework for outcome classification.
 - Missing data handled via observation mask (non-survivors have censored tails)
 - Priors informed by Step 3 (phenomenological fits) and biological plausibility
 
-**Output:** Stan fit object, posterior draws, LOO results
+**Output:** Stan fit object, posterior draws and LOO results in `data/05_bayesian_estimation/`
 
-### Step 6: Complex Mechanistic Model (`06_complex_models/`)
+### Step 6: Complex Mechanistic Model
 
 **Notebook:** `98_notebooks/06_complex_models.qmd`
+**Functions:** `97_functions/R/06_complex_models.R`
 **Stan model:** `05_bayesian_estimation/stan/full_sepsis.stan`
 
 - Replace latent severity with explicit pathogen (P) and immune (I) dynamics
@@ -139,37 +142,29 @@ Bayesian predictive framework for outcome classification.
 | Weight W(t) | dW/dt = -gamma_W * P / (P + h_W) + delta_W * (W0 - W) * max(0, 1 - P/K_P) |
 | Glucose G(t) | dG/dt = -eta_G * P / (P + h_G) + kappa_G * (G0 - G) |
 
-**Output:** Full model fit, forward simulations, prediction functions
+**Output:** Full model fit and forward simulations in `data/06_complex_models/`; outcome prediction is a placeholder
 
 ---
 
 ## Folder Structure
 
 ```
+config/
+|-- environment.yml
++-- params/                        # 00_common.yml, 01-06 per step, 90_simulate.yml
+data/                              # not committed
+|-- 00_rawdata/                    # real data, read-only
+|-- 90_simulated/                  # simulated data
++-- 01_data_preparation/ ...       # intermediate outputs per step
+results/simulated/                 # end-point results from simulated data
 workflow/
 |-- WORKFLOW.md                    # This file
-|-- 01_data_preparation/           # Step 1 outputs
-|-- 02_exploratory_analysis/       # Step 2 outputs (plots, summaries)
-|-- 03_phenomenological_models/    # Step 3 outputs (fitted models)
-|-- 04_ode_models/                 # Step 4 outputs (ODE simulations)
-|-- 05_bayesian_estimation/        # Step 5 outputs (Stan fits, posteriors)
-|   +-- stan/                      # Stan model source files
-|       |-- simple_sepsis.stan     # Phenomenological Bayesian model
-|       |-- ode_sepsis.stan        # Simple ODE Bayesian model
-|       +-- full_sepsis.stan       # Full mechanistic Bayesian model
-|-- 06_complex_models/             # Step 6 outputs
-|-- 98_notebooks/                  # Quarto analysis notebooks
-|   |-- 01_data_preparation.qmd
-|   |-- 02_exploratory_analysis.qmd
-|   |-- 03_phenomenological_models.qmd
-|   |-- 04_ode_models.qmd
-|   |-- 05_bayesian_estimation.qmd
-|   +-- 06_complex_models.qmd
-+-- 99_scripts/                    # Reusable R source scripts
-    |-- 00_generate_simulated_data.R
-    |-- 01_data_preparation.R
-    |-- 02_model_functions.R
-    +-- 03_plotting_utils.R
+|-- 05_bayesian_estimation/stan/   # simple_sepsis.stan (unused), ode_sepsis.stan, full_sepsis.stan
+|-- 97_functions/
+|   |-- R/                         # 00_utils.R, 01-06 per step, 90_simulate.R
+|   +-- tests/                     # run_tests.R and test_*.R
+|-- 98_notebooks/                  # 00_template.qmd, 01-06 analysis notebooks
++-- 99_scripts/                    # 90_simulate_data.R
 ```
 
 ## Software Requirements
@@ -188,39 +183,31 @@ workflow/
 | openxlsx | Excel I/O | >= 4.2 |
 | patchwork | Plot composition | >= 1.2 |
 | here | Project-relative paths | >= 1.0 |
+| yaml | Parameter files | >= 2.3 |
+| testthat | Function tests | >= 3.0 |
+
+The environment is described in `config/environment.yml`. Settings and constants are in `config/params/`.
 
 ## How to Run
 
+Run from the repository root.
+
 1. **Generate simulated data** (skip if you have real data):
-   ```r
-   source("workflow/99_scripts/00_generate_simulated_data.R")
-   ```
-
-2. **Prepare data:**
-   ```r
-   source("workflow/99_scripts/01_data_preparation.R")
-   ```
-
-3. **Render notebooks** in order:
    ```bash
-   quarto render workflow/98_notebooks/01_data_preparation.qmd
-   quarto render workflow/98_notebooks/02_exploratory_analysis.qmd
-   quarto render workflow/98_notebooks/03_phenomenological_models.qmd
-   quarto render workflow/98_notebooks/04_ode_models.qmd
-   quarto render workflow/98_notebooks/05_bayesian_estimation.qmd
-   quarto render workflow/98_notebooks/06_complex_models.qmd
+   Rscript workflow/99_scripts/90_simulate_data.R
    ```
 
-   Or render all at once:
+2. **Render the notebooks** in order:
    ```bash
-   for f in workflow/98_notebooks/*.qmd; do quarto render "$f"; done
+   for f in workflow/98_notebooks/0[1-6]_*.qmd; do quarto render "$f"; done
    ```
 
 ## Notes
 
-- The simulated data is designed to be replaced by real experimental data.
-  Place your Excel files in `data/01_raw/` following the same column structure.
+- To use real data, place the Excel files (same column structure) in `data/00_rawdata/`, then set
+  `s1.input_dir` in `config/params/01_data_preparation.yml` to that folder and `paths.results` in
+  `config/params/00_common.yml` to a folder that is not committed.
 - Stan models may take 10-60 minutes to sample depending on hardware and
   the number of animals/time points.
-- For initial development, reduce `iter_sampling` and `chains` in the Stan
-  calls to speed up iteration.
+- For initial development, reduce `iter_sampling` and `chains` in `config/params/05_bayesian_estimation.yml`
+  and `06_complex_models.yml`.

@@ -73,3 +73,19 @@
 - **Changes:** added `97_functions/R/01_data_preparation.R`, `config/params/01_data_preparation.yml`, tests and temporary `legacy_01.R`; notebook 01 calls the functions; `01_data_preparation.R` script deleted. Added from the script (decision 1): typing of `animal_info` and a stop on a missing input file. CSV outputs identical to the old notebook code on a tiny and on the simulated input. Notebook parses; not rendered.
 - **Commit:** the commit that adds this entry
 - **Next:** migration step 6 (exploratory analysis).
+
+## 2026-12-13 - Q7 steps 6-12: migration finished
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** run all remaining migration steps; put open questions in the markdown files.
+- **Changes:**
+  - Steps 6-10: the inline code of notebooks 02-06 moved to `97_functions/R/`, constants to `config/params/02`-`06` yml. Temporary comparisons against the `pre-migration` code passed (data, parameters, fits, Stan data lists, plot layers).
+  - The step 3 comparison used data built from the model forms, because the old notebook code itself fails on the simulated data (`Q12`).
+  - Step 11: outputs under `data/`; `s1.input_dir` is `data/90_simulated`; the simulator has one output folder (the duplicate `_copy` workbooks are gone) and its runner refuses `data/00_rawdata`; temporary comparisons replaced by unit tests.
+  - Step 12: README, `WORKFLOW.md`, the three summaries, A1a paths and the inbox updated.
+  - Solved and removed: `Q1` (simulator no longer writes where real data go, step 11), `Q7` (migration, steps 1-12), `Q8` (layout per migration decisions D2/D3, step 11).
+  - Opened: `Q12`-`Q15`.
+  - Not done: no notebook rendered, no model fitted, Stan syntax not re-checked (CmdStan path not set; `.stan` files unchanged since `pre-migration`), runner script not executed, no `record_check()` calls added.
+- **Commit:** `137b81b`, `cd64b91`, `f4a78f9`, `daeb7b0`, `fe29ed4`, `003669b` (steps 6-11); step 12 is the commit that adds this entry
+- **Next:** André's answers in §3.1 (`Q12`, `Q2`, `Q4` block the most), then bug fixes.

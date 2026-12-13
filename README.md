@@ -11,36 +11,34 @@ Develops mathematical models to characterize disease trajectories in a murine se
 
 ```
 DiseaseCurves/
-├── LICENSE
-├── data/                         # Project datasets (subfolders are created when the scripts first run)
-│   ├── 00_rawdata/               # Reserved for original instrument sheets / cohort trackers (not yet used)
-│   ├── 01_raw/                   # Initial Excel vital/terminal sheets
-│   ├── 02_processed/             # Cleaned master CSV data
-│   └── 03_simulated/             # Prototyping simulated trajectories
-├── docs/                         # Documentation and reports
-│   └── 00_AI_Generated/          # the original prompt (PromptSummary.md)
-├── results/                      # Saved analytical outputs
-├── workflow/                     # Pipelines, scripts, and notebooks
-│   ├── 01_data_preparation/ … 06_complex_models/   # Per-step output folders (populated on first run)
-│   ├── 05_bayesian_estimation/stan/                # Stan model source (.stan)
-│   ├── 98_notebooks/             # Quarto notebooks (01_data_preparation to 06_complex_models)
-│   └── 99_scripts/               # Reusable R scripts (simulators, plotters)
+├── config/                       # environment.yml and params/*.yml (every setting and constant)
+├── data/                         # not committed; folders are created when the code first runs
+│   ├── 00_rawdata/               # real data, read-only
+│   ├── 90_simulated/             # simulated data for development
+│   └── 01_data_preparation/ …    # intermediate outputs, one folder per step
+├── docs/                         # the original prompt (00_AI_Generated/PromptSummary.md)
+├── llm/                          # plan, inbox and log for AI-assisted work
+├── results/simulated/            # end-point results from simulated data (committed)
+└── workflow/                     # code only
+    ├── 05_bayesian_estimation/stan/   # Stan model source (.stan)
+    ├── 97_functions/R/, tests/        # functions and their tests
+    ├── 98_notebooks/                  # Quarto notebooks
+    └── 99_scripts/                    # thin command-line runners
 ```
 
-## Notebooks & Scripts Catalog
+## Notebooks & Code Catalog
 
-*   **`workflow/98_notebooks/01_data_preparation.qmd`**: Cleans and validates raw vital-parameter and terminal-measurement spreadsheets (R, `tidyverse`/`openxlsx`).
-*   **`workflow/98_notebooks/02_exploratory_analysis.qmd`**: Generates cohort-level trajectory visualisations and computes early-warning rate-of-change indicators.
-*   **`workflow/98_notebooks/03_phenomenological_models.qmd`**: Fits nonlinear mixed-effects models (`nlme`) to establish empirical curves for temperature, weight, and glucose.
-*   **`workflow/98_notebooks/04_ode_models.qmd`**: Simulates deterministic coupled ODE models mapping latent disease severity over time (`deSolve`).
-*   **`workflow/98_notebooks/05_bayesian_estimation.qmd`**: Estimates Bayesian parameter posteriors of the ODE model via Stan/`cmdstanr` (Hamiltonian Monte Carlo).
-*   **`workflow/98_notebooks/06_complex_models.qmd`**: Runs the full pathogen-vs-immune mechanistic model and fits it via Stan to forecast outcomes.
-*   **`workflow/98_notebooks/00_disease_curves_scratch.qmd`**: Early exploratory scratchpad written in **Python/PyMC**; it is not part of the R/Stan pipeline above.
-*   **`workflow/99_scripts/00_generate_simulated_data.R`**: Generates synthetic vital parameters and terminal assays for model development.
-*   **`workflow/99_scripts/01_data_preparation.R`**: Command-line R pipeline for automated data validation and cleaning.
-*   **`workflow/99_scripts/02_model_functions.R`**: Houses mathematical definitions of phenomenological equations and ODE systems.
-*   **`workflow/99_scripts/03_plotting_utils.R`**: Standardised `ggplot2`-based plotting functions for trajectory overlays and ribbons.
-*   **`workflow/05_bayesian_estimation/stan/*.stan`**: Three Stan models (`simple_sepsis.stan`, `ode_sepsis.stan`, `full_sepsis.stan`) of increasing mechanistic complexity.
+*   **`workflow/98_notebooks/01_data_preparation.qmd`**: cleans and validates the vital-parameter and terminal-measurement spreadsheets.
+*   **`workflow/98_notebooks/02_exploratory_analysis.qmd`**: cohort-level trajectories, rates of change and terminal measurements.
+*   **`workflow/98_notebooks/03_phenomenological_models.qmd`**: nonlinear mixed-effects curves (`nlme`) for temperature, weight and glucose.
+*   **`workflow/98_notebooks/04_ode_models.qmd`**: deterministic ODE with a latent disease severity (`deSolve`).
+*   **`workflow/98_notebooks/05_bayesian_estimation.qmd`**: Bayesian fit of that ODE (Stan/`cmdstanr`).
+*   **`workflow/98_notebooks/06_complex_models.qmd`**: full pathogen-immune mechanistic model, fitted with Stan.
+*   **`workflow/98_notebooks/00_template.qmd`**: starting point for new notebooks.
+*   **`workflow/98_notebooks/00_disease_curves_scratch.qmd`**: early Python scratchpad (`scipy`/`sympy`), not part of the R/Stan pipeline.
+*   **`workflow/97_functions/R/`**: one function file per step (`00_utils.R`, `01`–`06`, `90_simulate.R`). Tests: `Rscript workflow/97_functions/tests/run_tests.R`.
+*   **`workflow/99_scripts/90_simulate_data.R`**: writes the simulated data.
+*   **`workflow/05_bayesian_estimation/stan/*.stan`**: `simple_sepsis.stan` (not used by any notebook), `ode_sepsis.stan`, `full_sepsis.stan`.
 
 ## Repo Summaries
 
@@ -51,11 +49,11 @@ Detailed descriptions of individual folders, input/output data rules, analysis d
 
 ## Requirements
 
-R with `tidyverse`, `deSolve`, `nlme`, `cmdstanr` (+ a working CmdStan installation), `bayesplot` and `loo`; Quarto to render the notebooks. Package purposes and minimum versions are listed in [`workflow/WORKFLOW.md`](./workflow/WORKFLOW.md). Run notebooks from the repository root; paths are resolved with `here::here()` (the empty `.here` file marks the project root).
+The conda environment is described in [`config/environment.yml`](./config/environment.yml); Quarto is installed outside it. Run from the repository root; paths are resolved with `here::here()` (the empty `.here` file marks the project root).
 
 ## Status
 
-**Work in progress.** The pipeline is specified and written, but has **not yet been run end to end**. The repository contains no experimental data: development uses simulated data from `workflow/99_scripts/00_generate_simulated_data.R`, and real data would replace it later. The Stan models have been syntax-checked but not fitted.
+**Work in progress.** The pipeline is specified and written, but has **not yet been run end to end**: no notebook has been rendered, and on the current simulated data the temperature fit in notebook 03 fails (`Q12` in `llm/A1_Plan/A1b_Inbox.md`). The repository contains no experimental data: development uses simulated data from `workflow/99_scripts/90_simulate_data.R`, and real data would replace it later. The Stan models have been syntax-checked but not fitted.
 
 The Stan model `simple_sepsis.stan` previously gave every animal the group-1 means; it now uses each animal's own outcome group (survivor / non-survivor). Because nothing has been fitted yet, the fix is untested beyond compiling.
 

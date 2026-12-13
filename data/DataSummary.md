@@ -4,12 +4,11 @@ This document lists and describes the role of every folder and master dataset in
 
 ## Folder Index & References
 
-*   **`00_rawdata/`**: Intended for archiving original instrument sheets and raw animal cohort trackers.
-*   **`01_raw/`**: Holds incoming vital parameter and terminal assay worksheets.
-    *   *Populated by:* Manual experiment data entry.
-    *   *Files:* `vital_parameters.xlsx` (longitudinal), `terminal_measurements.xlsx` (cross-sectional).
-*   **`02_processed/`**: Standardized clean datasets ready for mathematical modeling.
+Nothing under `data/` is committed except this file. Folder names are set in `config/params/`.
+
+*   **`00_rawdata/`**: real experimental data, read-only. `vital_parameters.xlsx` (longitudinal), `terminal_measurements.xlsx` (cross-sectional).
+*   **`90_simulated/`**: artificial data for development, same two workbooks plus CSV copies.
+    *   *Populated by:* `workflow/99_scripts/90_simulate_data.R` (refuses to write into `00_rawdata/`).
+*   **`01_data_preparation/`**: clean tables (`master_vitals.csv`, `master_vitals_long.csv`, `master_terminal.csv`, `animal_info.csv`).
     *   *Populated by:* `workflow/98_notebooks/01_data_preparation.qmd`.
-    *   *Files:* `master_vitals.csv` (vital parameters mapped to animal ID and time), `master_terminal.csv` (CFU counts and flow cytometry fractions).
-*   **`03_simulated/`**: Houses artificial datasets generated for model validation and testing of Stan scripts.
-    *   *Populated by:* `workflow/99_scripts/00_generate_simulated_data.R`.
+*   **`03_phenomenological_models/`, `04_ode_models/`, `05_bayesian_estimation/`, `06_complex_models/`**: fitted objects and simulations from the matching notebook.

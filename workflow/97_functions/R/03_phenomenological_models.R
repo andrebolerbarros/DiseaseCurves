@@ -98,7 +98,7 @@ predict_curve <- function(model, newdata, outcome_label) {
   }
 }
 
-# Population curves of the three vitals for each outcome. A failed prediction gives NA (Q12).
+# Population curves of the three vitals for each outcome. A failed prediction gives NA (Q14).
 build_population_predictions <- function(models, grid_hours, outcome_levels) {
   t_pred <- seq(grid_hours$from, grid_hours$to, by = grid_hours$by)
   safe <- function(model, nd, out) tryCatch(predict_curve(model, nd, out), error = function(e) rep(NA, length(t_pred)))

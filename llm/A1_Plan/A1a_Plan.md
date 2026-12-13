@@ -8,9 +8,9 @@ Disease curves for a murine sepsis model (CLP): find dynamics that separate anim
 
 ### Datasets
 
-No experimental data yet. `workflow/99_scripts/00_generate_simulated_data.R` creates 20 animals (12 survivors, 8 non-survivors), time points 0, 6, 12, 24, 48, 72, 96, 120, 168 h.
+No experimental data yet. `workflow/99_scripts/90_simulate_data.R` creates 20 animals (12 survivors, 8 non-survivors), time points 0, 6, 12, 24, 48, 72, 96, 120, 168 h.
 
-| File (`data/01_raw/`) | Content |
+| File (`data/90_simulated/`; real data: `data/00_rawdata/`) | Content |
 |---|---|
 | `vital_parameters.xlsx` | sheets `animal_info`, `vital_parameters` (longitudinal) |
 | `terminal_measurements.xlsx` | CFU in 5 organs and 4 immune populations, one row per animal at sacrifice |
@@ -52,9 +52,9 @@ None decided.
 #### B - Implementation
 
 - **Workflow:** simulate (development only) → read → type and flag → derive → save.
-- **Inputs:** `data/01_raw/*.xlsx`
-- **Outputs:** `data/02_processed/{master_vitals,master_vitals_long,master_terminal,animal_info}.csv`; the script also writes `master_combined.csv` and `workflow/01_data_preparation/data_summary.rds`; the simulator writes `data/01_raw/` and `data/03_simulated/`.
-- **Files:** `99_scripts/00_generate_simulated_data.R`, `99_scripts/01_data_preparation.R`, `98_notebooks/01_data_preparation.qmd` (the notebook repeats the script's logic)
+- **Inputs:** `data/90_simulated/*.xlsx` (`s1.input_dir`)
+- **Outputs:** `data/01_data_preparation/{master_vitals,master_vitals_long,master_terminal,animal_info}.csv`; the simulator writes `data/90_simulated/`.
+- **Files:** `98_notebooks/01_data_preparation.qmd`, `97_functions/R/{01_data_preparation,90_simulate}.R`, `99_scripts/90_simulate_data.R`, `config/params/{01_data_preparation,90_simulate}.yml`
 - **Done when:** notebook renders and the four tables exist.
 
 ### S2 - Exploratory analysis
@@ -68,9 +68,9 @@ None decided.
 
 #### B - Implementation
 
-- **Inputs:** `data/02_processed/*.csv`
+- **Inputs:** `data/01_data_preparation/*.csv`
 - **Outputs:** figures and tables inside the rendered report only
-- **Files:** `98_notebooks/02_exploratory_analysis.qmd`, `99_scripts/03_plotting_utils.R`
+- **Files:** `98_notebooks/02_exploratory_analysis.qmd`, `97_functions/R/02_exploratory_analysis.R`, `config/params/02_exploratory_analysis.yml`
 - **Done when:** notebook renders. Its "Key observations" text is fixed in advance and must be checked against the figures.
 
 ### S3 - Phenomenological models
@@ -85,9 +85,9 @@ None decided.
 
 #### B - Implementation
 
-- **Inputs:** `data/02_processed/master_vitals.csv`
-- **Outputs:** `workflow/03_phenomenological_models/{temp,weight,glucose}_model.rds`, `population_predictions.csv`
-- **Files:** `98_notebooks/03_phenomenological_models.qmd`
+- **Inputs:** `data/01_data_preparation/master_vitals.csv`
+- **Outputs:** `data/03_phenomenological_models/{temp,weight,glucose}_model.rds`, `population_predictions.csv`
+- **Files:** `98_notebooks/03_phenomenological_models.qmd`, `97_functions/R/03_phenomenological_models.R`, `config/params/03_phenomenological_models.yml`
 - **Done when:** notebook renders and all three parameters have a converged fit.
 
 ### S4 - ODE model (latent severity)
@@ -103,9 +103,9 @@ None decided.
 
 #### B - Implementation
 
-- **Inputs:** `data/02_processed/master_vitals.csv`
-- **Outputs:** `workflow/04_ode_models/{ode_optim_results,forward_simulation}.rds`
-- **Files:** `98_notebooks/04_ode_models.qmd`, `99_scripts/02_model_functions.R`
+- **Inputs:** `data/01_data_preparation/master_vitals.csv`
+- **Outputs:** `data/04_ode_models/{ode_optim_results,forward_simulation}.rds`
+- **Files:** `98_notebooks/04_ode_models.qmd`, `97_functions/R/04_ode_models.R`, `config/params/04_ode_models.yml`
 - **Done when:** notebook renders and both group optimisations converge.
 
 ### S5 - Bayesian estimation
@@ -121,10 +121,10 @@ None decided.
 
 #### B - Implementation
 
-- **Inputs:** `data/02_processed/{master_vitals,animal_info}.csv`
-- **Outputs:** `workflow/05_bayesian_estimation/{ode_stan_fit,stan_data,loo_result}.rds`
+- **Inputs:** `data/01_data_preparation/{master_vitals,animal_info}.csv`
+- **Outputs:** `data/05_bayesian_estimation/{ode_stan_fit,stan_data,loo_result}.rds`
 - **Technical choices:** `cmdstanr`; 4 chains, 500 warmup, 1000 sampling, `adapt_delta` 0.9, seed 42.
-- **Files:** `98_notebooks/05_bayesian_estimation.qmd`, `05_bayesian_estimation/stan/ode_sepsis.stan` (`simple_sepsis.stan` is not used by any notebook)
+- **Files:** `98_notebooks/05_bayesian_estimation.qmd`, `97_functions/R/05_bayesian_estimation.R`, `config/params/05_bayesian_estimation.yml`, `05_bayesian_estimation/stan/ode_sepsis.stan` (`simple_sepsis.stan` is not used by any notebook)
 - **Done when:** decision rule in §2 B is met.
 
 ### S6 - Full mechanistic model
@@ -140,10 +140,10 @@ None decided.
 
 #### B - Implementation
 
-- **Inputs:** `data/02_processed/{master_vitals,master_terminal}.csv`, `workflow/05_bayesian_estimation/loo_result.rds`
-- **Outputs:** `workflow/06_complex_models/{full_stan_fit,stan_data_full,full_forward_simulation}.rds`
+- **Inputs:** `data/01_data_preparation/{master_vitals,master_terminal}.csv`, `data/05_bayesian_estimation/loo_result.rds`
+- **Outputs:** `data/06_complex_models/{full_stan_fit,stan_data_full,full_forward_simulation}.rds`
 - **Technical choices:** 4 chains, 300 warmup, 500 sampling, `adapt_delta` 0.85.
-- **Files:** `98_notebooks/06_complex_models.qmd`, `05_bayesian_estimation/stan/full_sepsis.stan`, `99_scripts/02_model_functions.R`
+- **Files:** `98_notebooks/06_complex_models.qmd`, `05_bayesian_estimation/stan/full_sepsis.stan`, `97_functions/R/06_complex_models.R`, `config/params/06_complex_models.yml`
 - **Done when:** not defined. Model comparison and outcome prediction are placeholders (`Q10`).
 
 ## 4. Known limitations
@@ -154,4 +154,4 @@ None decided.
 
 ## 5. Software
 
-R ≥ 4.2; `tidyverse`, `openxlsx`, `here`, `deSolve`, `nlme`, `cmdstanr` + CmdStan, `posterior`, `bayesplot`, `loo`, `patchwork`, `knitr`; Quarto. Versions are not pinned (no `config/environment.yml` yet).
+R ≥ 4.2; `tidyverse`, `openxlsx`, `here`, `deSolve`, `nlme`, `cmdstanr` + CmdStan, `posterior`, `bayesplot`, `loo`, `patchwork`, `knitr`, `yaml`, `testthat`; Quarto. Environment: `config/environment.yml`.
