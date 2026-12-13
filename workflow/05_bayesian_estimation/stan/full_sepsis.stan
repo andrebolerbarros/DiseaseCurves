@@ -78,7 +78,10 @@ data {
   array[N_animals, N_time] real obs_temp;
   array[N_animals, N_time] real obs_weight;
   array[N_animals, N_time] real obs_glucose;
-  array[N_animals, N_time] int<lower=0,upper=1> obs_mask;
+  // Measured indicator per vital (1 = observed, 0 = missing)
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_temp;
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_weight;
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_glucose;
 
   // Terminal pathogen data (single time point per animal)
   array[N_animals] real obs_pathogen_log10;  // log10 CFU at sacrifice
@@ -229,11 +232,9 @@ model {
   // Likelihood: vital parameters
   for (i in 1:N_animals) {
     for (t in 1:N_time) {
-      if (obs_mask[i, t] == 1) {
-        obs_temp[i, t]    ~ normal(pred_temp[i, t], sigma_T);
-        obs_weight[i, t]  ~ normal(pred_weight[i, t], sigma_W);
-        obs_glucose[i, t] ~ normal(pred_glucose[i, t], sigma_G);
-      }
+      if (obs_mask_temp[i, t] == 1) obs_temp[i, t] ~ normal(pred_temp[i, t], sigma_T);
+      if (obs_mask_weight[i, t] == 1) obs_weight[i, t] ~ normal(pred_weight[i, t], sigma_W);
+      if (obs_mask_glucose[i, t] == 1) obs_glucose[i, t] ~ normal(pred_glucose[i, t], sigma_G);
     }
 
     // Terminal pathogen
@@ -260,11 +261,12 @@ generated quantities {
       weight_rep[i, t]  = normal_rng(pred_weight[i, t], sigma_W);
       glucose_rep[i, t] = normal_rng(pred_glucose[i, t], sigma_G);
 
-      if (obs_mask[i, t] == 1) {
+      if (obs_mask_temp[i, t] == 1)
         total_log_lik += normal_lpdf(obs_temp[i, t] | pred_temp[i, t], sigma_T);
+      if (obs_mask_weight[i, t] == 1)
         total_log_lik += normal_lpdf(obs_weight[i, t] | pred_weight[i, t], sigma_W);
+      if (obs_mask_glucose[i, t] == 1)
         total_log_lik += normal_lpdf(obs_glucose[i, t] | pred_glucose[i, t], sigma_G);
-      }
     }
   }
 }

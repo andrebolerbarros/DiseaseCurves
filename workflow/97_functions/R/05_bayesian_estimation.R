@@ -45,33 +45,29 @@ plot_ppc <- function(pp_draws, obs_data, time, n_draws = 50, colour) {
     theme_sepsis()
 }
 
-# Animal x time matrices of the vitals. A cell is observed (mask 1) when the temperature is present.
-# fill_na = TRUE also replaces a missing weight or glucose in an observed cell by 0 (Q13).
-build_obs_matrices <- function(vitals, fill_na = TRUE) {
+# Animal x time matrices of the vitals. Each vital has its own mask (1 = measured); a missing value is 0.
+build_obs_matrices <- function(vitals) {
   animals <- sort(unique(vitals$animal_id))
   time_points <- sort(unique(vitals$time_hours))
-  empty <- matrix(0, length(animals), length(time_points))
-  obs_temp <- obs_weight <- obs_glucose <- empty
-  obs_mask <- matrix(0L, length(animals), length(time_points))
-
-  for (i in seq_along(animals)) {
-    animal_data <- vitals %>% filter(animal_id == animals[i]) %>% arrange(time_hours)
-    for (j in seq_along(time_points)) {
-      row <- animal_data %>% filter(time_hours == time_points[j])
-      if (nrow(row) == 1 && !is.na(row$temperature_C)) {
-        obs_temp[i, j]    <- row$temperature_C
-        obs_weight[i, j]  <- row$weight_pct
-        obs_glucose[i, j] <- row$glucose_mgdl
-        obs_mask[i, j]    <- 1L
-      }
-    }
+  columns <- c(temp = "temperature_C", weight = "weight_pct", glucose = "glucose_mgdl")
+  values <- masks <- list()
+  for (v in names(columns)) {
+    wide <- vitals %>%
+      select(animal_id, time_hours, value = all_of(columns[[v]])) %>%
+      pivot_wider(names_from = time_hours, values_from = value) %>%
+      arrange(animal_id)
+    m <- as.matrix(wide[match(animals, wide$animal_id), as.character(time_points)])
+    dimnames(m) <- NULL
+    masks[[v]] <- matrix(as.integer(!is.na(m)), nrow(m), ncol(m))
+    m[is.na(m)] <- 0
+    values[[v]] <- m
   }
-  if (fill_na) {
-    obs_weight[is.na(obs_weight)]   <- 0
-    obs_glucose[is.na(obs_glucose)] <- 0
+  if (any(sapply(masks, function(m) any(m[, 1] == 0)))) {
+    stop("A vital is missing at the first time point of some animal; the baselines need it (Q16)", call. = FALSE)
   }
-  list(animals = animals, time_points = time_points, obs_temp = obs_temp,
-       obs_weight = obs_weight, obs_glucose = obs_glucose, obs_mask = obs_mask)
+  list(animals = animals, time_points = time_points,
+       obs_temp = values$temp, obs_weight = values$weight, obs_glucose = values$glucose,
+       obs_mask_temp = masks$temp, obs_mask_weight = masks$weight, obs_mask_glucose = masks$glucose)
 }
 
 # Data list of ode_sepsis.stan. Groups: 1 = survivor, 2 = non-survivor; baselines are the first time point.
@@ -87,7 +83,9 @@ build_stan_data_simple <- function(vitals) {
     obs_temp    = m$obs_temp,
     obs_weight  = m$obs_weight,
     obs_glucose = m$obs_glucose,
-    obs_mask    = m$obs_mask,
+    obs_mask_temp    = m$obs_mask_temp,
+    obs_mask_weight  = m$obs_mask_weight,
+    obs_mask_glucose = m$obs_mask_glucose,
     baseline_temp    = m$obs_temp[, 1],
     baseline_weight  = m$obs_weight[, 1],
     baseline_glucose = m$obs_glucose[, 1]

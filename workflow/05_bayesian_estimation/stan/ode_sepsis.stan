@@ -70,8 +70,10 @@ data {
   array[N_animals, N_time] real obs_weight;
   array[N_animals, N_time] real obs_glucose;
 
-  // Missing data indicator (1 = observed, 0 = missing)
-  array[N_animals, N_time] int<lower=0,upper=1> obs_mask;
+  // Measured indicator per vital (1 = observed, 0 = missing)
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_temp;
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_weight;
+  array[N_animals, N_time] int<lower=0,upper=1> obs_mask_glucose;
 
   // Baselines per animal
   array[N_animals] real baseline_temp;
@@ -176,11 +178,9 @@ model {
   // Likelihood
   for (i in 1:N_animals) {
     for (t in 1:N_time) {
-      if (obs_mask[i, t] == 1) {
-        obs_temp[i, t]    ~ normal(pred_temp[i, t], sigma_T);
-        obs_weight[i, t]  ~ normal(pred_weight[i, t], sigma_W);
-        obs_glucose[i, t] ~ normal(pred_glucose[i, t], sigma_G);
-      }
+      if (obs_mask_temp[i, t] == 1) obs_temp[i, t] ~ normal(pred_temp[i, t], sigma_T);
+      if (obs_mask_weight[i, t] == 1) obs_weight[i, t] ~ normal(pred_weight[i, t], sigma_W);
+      if (obs_mask_glucose[i, t] == 1) obs_glucose[i, t] ~ normal(pred_glucose[i, t], sigma_G);
     }
   }
 }
@@ -199,11 +199,12 @@ generated quantities {
       weight_rep[i, t]  = normal_rng(pred_weight[i, t], sigma_W);
       glucose_rep[i, t] = normal_rng(pred_glucose[i, t], sigma_G);
 
-      if (obs_mask[i, t] == 1) {
-        log_lik[i] += normal_lpdf(obs_temp[i, t] | pred_temp[i, t], sigma_T)
-                      + normal_lpdf(obs_weight[i, t] | pred_weight[i, t], sigma_W)
-                      + normal_lpdf(obs_glucose[i, t] | pred_glucose[i, t], sigma_G);
-      }
+      if (obs_mask_temp[i, t] == 1)
+        log_lik[i] += normal_lpdf(obs_temp[i, t] | pred_temp[i, t], sigma_T);
+      if (obs_mask_weight[i, t] == 1)
+        log_lik[i] += normal_lpdf(obs_weight[i, t] | pred_weight[i, t], sigma_W);
+      if (obs_mask_glucose[i, t] == 1)
+        log_lik[i] += normal_lpdf(obs_glucose[i, t] | pred_glucose[i, t], sigma_G);
     }
   }
 }

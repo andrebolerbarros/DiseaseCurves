@@ -104,7 +104,7 @@ terminal_observations <- function(terminal, animals, p) {
 
 # Data list of full_sepsis.stan.
 build_stan_data_full <- function(vitals, terminal, p) {
-  m <- build_obs_matrices(vitals, fill_na = FALSE)
+  m <- build_obs_matrices(vitals)
   group_vec <- vitals %>%
     distinct(animal_id, outcome) %>%
     arrange(animal_id) %>%
@@ -113,7 +113,8 @@ build_stan_data_full <- function(vitals, terminal, p) {
   term <- terminal_observations(terminal, m$animals, p)
   c(list(N_animals = length(m$animals), N_time = length(m$time_points), N_groups = 2L, group = group_vec,
          times = m$time_points, obs_temp = m$obs_temp, obs_weight = m$obs_weight,
-         obs_glucose = m$obs_glucose, obs_mask = m$obs_mask),
+         obs_glucose = m$obs_glucose, obs_mask_temp = m$obs_mask_temp,
+         obs_mask_weight = m$obs_mask_weight, obs_mask_glucose = m$obs_mask_glucose),
     term,
     list(baseline_temp = m$obs_temp[, 1], baseline_weight = m$obs_weight[, 1],
          baseline_glucose = m$obs_glucose[, 1]))

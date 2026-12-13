@@ -69,13 +69,13 @@ time_points <- stan_data$times
 N_animals   <- stan_data$N_animals
 N_time      <- stan_data$N_time
 obs_temp    <- stan_data$obs_temp
-obs_mask    <- stan_data$obs_mask
+obs_mask    <- stan_data$obs_mask_temp
 group_vec   <- stan_data$group
 
 cat("Stan data prepared:\n")
 cat("  Animals:", N_animals, "\n")
 cat("  Time points:", N_time, "\n")
-cat("  Observed cells:", sum(obs_mask), "/", N_animals * N_time, "\n")
+cat("  Observed temperature cells:", sum(obs_mask), "/", N_animals * N_time, "\n")
 ```
 
 ## 2. Compile Stan Model

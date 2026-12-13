@@ -14,13 +14,23 @@ test_that("plot_ppc draws at most n_draws lines in the given colour", {
   expect_equal(unique(b$data[[1]]$colour), "#111111")
 })
 
-test_that("build_obs_matrices masks missing cells and fills partial gaps only when asked", {
-  v <- tibble(animal_id = c("a", "a", "b"), time_hours = c(0, 6, 0),
-              temperature_C = c(37, NA, 38), weight_pct = c(100, NA, NA), glucose_mgdl = c(150, NA, 140))
+test_that("build_obs_matrices gives each vital its own mask and puts 0 where missing", {
+  v <- tibble(animal_id = c("b", "a", "a", "b"), time_hours = c(0, 0, 6, 6),
+              temperature_C = c(38, 37, NA, 38.5), weight_pct = c(100, 100, 98, NA),
+              glucose_mgdl = c(140, 150, NA, NA))
   m <- build_obs_matrices(v)
-  expect_equal(m$obs_mask, matrix(c(1L, 1L, 0L, 0L), 2))
-  expect_equal(m$obs_weight, matrix(c(100, 0, 0, 0), 2))
-  expect_true(is.na(build_obs_matrices(v, fill_na = FALSE)$obs_weight[2, 1]))
+  expect_equal(m$animals, c("a", "b"))
+  expect_equal(m$obs_mask_temp, matrix(c(1L, 1L, 0L, 1L), 2))
+  expect_equal(m$obs_mask_weight, matrix(c(1L, 1L, 1L, 0L), 2))
+  expect_equal(m$obs_mask_glucose, matrix(c(1L, 1L, 0L, 0L), 2))
+  expect_equal(m$obs_temp, matrix(c(37, 38, 0, 38.5), 2))
+  expect_equal(m$obs_weight, matrix(c(100, 100, 98, 0), 2))
+})
+
+test_that("a vital missing at the first time point stops", {
+  v <- tibble(animal_id = "a", time_hours = c(0, 6), temperature_C = c(37, 38),
+              weight_pct = c(NA, 90), glucose_mgdl = c(150, 140))
+  expect_error(build_obs_matrices(v), "first time point")
 })
 
 test_that("rep_columns returns one animal's time points from column-major draws", {
@@ -42,7 +52,9 @@ test_that("simple-model Stan data is consistent", {
   d <- sim_inputs()
   s <- build_stan_data_simple(d$vitals)
   expect_equal(dim(s$obs_temp), c(s$N_animals, s$N_time))
-  expect_equal(sum(s$obs_mask), sum(!is.na(d$vitals$temperature_C)))
+  expect_equal(sum(s$obs_mask_temp), sum(!is.na(d$vitals$temperature_C)))
+  expect_equal(sum(s$obs_mask_glucose), sum(!is.na(d$vitals$glucose_mgdl)))
   expect_equal(as.vector(table(s$group)), c(12L, 8L))
   expect_false(anyNA(s$obs_weight))
+  expect_equal(s$obs_weight[s$obs_mask_weight == 0], rep(0, sum(s$obs_mask_weight == 0)))
 })
