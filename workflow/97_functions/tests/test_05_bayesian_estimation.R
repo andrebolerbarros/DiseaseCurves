@@ -23,9 +23,10 @@ test_that("build_obs_matrices masks missing cells and fills partial gaps only wh
   expect_true(is.na(build_obs_matrices(v, fill_na = FALSE)$obs_weight[2, 1]))
 })
 
-test_that("rep_columns takes a contiguous block (current behaviour, Q3)", {
-  m <- matrix(1:12, 2)
-  expect_equal(rep_columns(m, 2, 3), m[, 4:6])
+test_that("rep_columns returns one animal's time points from column-major draws", {
+  names <- as.vector(outer(1:3, 1:4, function(i, t) sprintf("x[%d,%d]", i, t)))
+  m <- matrix(seq_len(24), 2, dimnames = list(NULL, names))
+  expect_equal(colnames(rep_columns(m, 2, 3, 4)), sprintf("x[2,%d]", 1:4))
 })
 
 test_that("posterior comparison and Pareto-k counts", {

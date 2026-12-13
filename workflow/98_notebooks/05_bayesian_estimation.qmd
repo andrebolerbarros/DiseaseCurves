@@ -149,7 +149,7 @@ nonsurv_idx <- which(group_vec == 2)[1]
 
 # Temperature PPC for survivor
 surv_temp_obs  <- obs_temp[surv_idx, obs_mask[surv_idx, ] == 1]
-surv_temp_pred <- rep_columns(temp_rep, surv_idx, N_time)
+surv_temp_pred <- rep_columns(temp_rep, surv_idx, N_animals, N_time)
 surv_temp_pred <- surv_temp_pred[, obs_mask[surv_idx, ] == 1]
 surv_times     <- time_points[obs_mask[surv_idx, ] == 1]
 
@@ -158,7 +158,7 @@ p_ppc_surv <- plot_ppc(surv_temp_pred, surv_temp_obs, surv_times, colour = outco
 
 # Temperature PPC for non-survivor
 nonsurv_temp_obs  <- obs_temp[nonsurv_idx, obs_mask[nonsurv_idx, ] == 1]
-nonsurv_temp_pred <- rep_columns(temp_rep, nonsurv_idx, N_time)
+nonsurv_temp_pred <- rep_columns(temp_rep, nonsurv_idx, N_animals, N_time)
 nonsurv_temp_pred <- nonsurv_temp_pred[, obs_mask[nonsurv_idx, ] == 1]
 nonsurv_times     <- time_points[obs_mask[nonsurv_idx, ] == 1]
 

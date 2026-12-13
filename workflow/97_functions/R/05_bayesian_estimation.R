@@ -94,10 +94,10 @@ build_stan_data_simple <- function(vitals) {
   )
 }
 
-# Columns of one animal in an animal x time draws matrix.
-# Known bug (Q3): draws are column-major, so this block mixes animals.
-rep_columns <- function(rep_matrix, idx, n_time) {
-  rep_matrix[, ((idx - 1) * n_time + 1):(idx * n_time)]
+# Columns of one animal in the draws of an array[N_animals, N_time] quantity.
+# The columns are column-major: the animal index varies fastest.
+rep_columns <- function(rep_matrix, idx, n_animals, n_time) {
+  rep_matrix[, seq(idx, by = n_animals, length.out = n_time), drop = FALSE]
 }
 
 # Natural-scale draws of the three group parameters, in long format.
