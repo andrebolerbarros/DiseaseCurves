@@ -10,7 +10,11 @@
 //   y[5] = G : blood glucose (mg/dL)
 //
 // This model couples pathogen-immune dynamics with observable vital signs,
-// enabling mechanistic inference about disease processes.
+// enabling mechanistic inference about disease processes. The vitals relax
+// towards targets set by the pathogen load (D15), so they stay bounded:
+//   x1 = P / (P + h_P)        fever, weight loss, glucose loss
+//   x2 = P / (P + rho h_P)    hypothermia, only at very high load
+// rho is data (fixed), not estimated. Killing is per immune cell: alpha_P I P.
 // =============================================================================
 
 functions {
@@ -23,44 +27,44 @@ functions {
     real W = y[4];               // weight
     real G = y[5];               // glucose
 
-    // Unpack parameters (14 total)
+    // Unpack parameters (15 total)
     real r_P     = theta[1];    // pathogen growth rate
     real K_P     = theta[2];    // pathogen carrying capacity
-    real alpha_P = theta[3];    // immune killing rate
-    real h_P     = theta[4];    // half-saturation for killing
+    real alpha_P = theta[3];    // immune killing rate per cell
+    real h_P     = theta[4];    // half-saturation of the vital response
     real beta_I  = theta[5];    // immune activation rate
     real h_I     = theta[6];    // half-saturation for activation
     real d_I     = theta[7];    // immune cell death rate
     real alpha_T = theta[8];    // temp regulation
     real f_T     = theta[9];    // pathogen-driven fever
-    real gamma_W = theta[10];   // weight loss rate
-    real delta_W = theta[11];   // weight recovery rate
-    real eta_G   = theta[12];   // glucose demand
-    real kappa_G = theta[13];   // glucose homeostasis
-    real s_I     = theta[14];   // basal immune production
+    real H_T     = theta[10];   // hypothermia at very high load
+    real k_W     = theta[11];   // weight relaxation rate
+    real L_W     = theta[12];   // weight loss at x1 = 1
+    real k_G     = theta[13];   // glucose relaxation rate
+    real L_G     = theta[14];   // glucose loss at x1 = 1
+    real s_I     = theta[15];   // basal immune production
 
     // Baselines from data
     real T0 = x_r[1];
     real W0 = x_r[2];
     real G0 = x_r[3];
+    real rho = x_r[4];
+
+    real x1 = P / (P + h_P);
+    real x2 = P / (P + rho * h_P);
 
     vector[5] dydt;
 
-    // Pathogen: logistic growth - immune killing (Michaelis-Menten)
-    dydt[1] = r_P * P * (1 - P / K_P) - alpha_P * I * P / (P + h_P);
+    // Pathogen: logistic growth - killing by immune cells (per cell)
+    dydt[1] = r_P * P * (1 - P / K_P) - alpha_P * I * P;
 
     // Immune: basal + pathogen-driven activation - death
     dydt[2] = s_I + beta_I * P / (P + h_I) - d_I * I;
 
-    // Temperature: homeostasis + pathogen-driven inflammation
-    dydt[3] = alpha_T * (T0 - T_body) + f_T * P / (P + h_P);
-
-    // Weight: pathogen-driven wasting + recovery
-    dydt[4] = -gamma_W * P / (P + h_P + 1e-6) +
-               delta_W * fmax(0, W0 - W) * fmax(0, 1 - P / K_P);
-
-    // Glucose: demand from infection + homeostasis
-    dydt[5] = -eta_G * P / (P + h_P + 1e-6) + kappa_G * (G0 - G);
+    // Vitals: relax towards targets that depend on the pathogen load
+    dydt[3] = alpha_T * (T0 + f_T * x1 - H_T * x2 - T_body);
+    dydt[4] = k_W * (W0 - L_W * x1 - W);
+    dydt[5] = k_G * (G0 - L_G * x1 - G);
 
     return dydt;
   }
@@ -73,6 +77,7 @@ data {
 
   array[N_animals] int<lower=1,upper=N_groups> group;
   array[N_time] real<lower=0> times;
+  real<lower=0> rho;   // ratio of the half-saturation of hypothermia to that of fever (fixed)
 
   // Longitudinal observations
   array[N_animals, N_time] real obs_temp;
@@ -111,10 +116,11 @@ parameters {
   array[N_groups] real log_d_I;
   array[N_groups] real log_alpha_T;
   array[N_groups] real log_f_T;
-  array[N_groups] real log_gamma_W;
-  array[N_groups] real log_delta_W;
-  array[N_groups] real log_eta_G;
-  array[N_groups] real log_kappa_G;
+  array[N_groups] real log_H_T;
+  array[N_groups] real log_k_W;
+  array[N_groups] real log_L_W;
+  array[N_groups] real log_k_G;
+  array[N_groups] real log_L_G;
   array[N_groups] real log_s_I;
 
   // Initial conditions
@@ -139,7 +145,7 @@ transformed parameters {
   for (i in 1:N_animals) {
     int g = group[i];
 
-    array[14] real theta = {
+    array[15] real theta = {
       exp(log_r_P[g]),
       exp(log_K_P[g]),
       exp(log_alpha_P[g]),
@@ -149,17 +155,19 @@ transformed parameters {
       exp(log_d_I[g]),
       exp(log_alpha_T[g]),
       exp(log_f_T[g]),
-      exp(log_gamma_W[g]),
-      exp(log_delta_W[g]),
-      exp(log_eta_G[g]),
-      exp(log_kappa_G[g]),
+      exp(log_H_T[g]),
+      exp(log_k_W[g]),
+      exp(log_L_W[g]),
+      exp(log_k_G[g]),
+      exp(log_L_G[g]),
       exp(log_s_I[g])
     };
 
-    array[3] real x_r = {
+    array[4] real x_r = {
       baseline_temp[i],
       baseline_weight[i],
-      baseline_glucose[i]
+      baseline_glucose[i],
+      rho
     };
     array[0] int x_i;
 
@@ -206,17 +214,19 @@ model {
   for (g in 1:N_groups) {
     log_r_P[g]     ~ normal(-1, 1);
     log_K_P[g]     ~ normal(18, 2);     // ~1e6-1e10
-    log_alpha_P[g] ~ normal(-1, 1);
+    log_alpha_P[g] ~ normal(-2.5, 1.5); // per cell; wide, groups differ by about 20x (default 0.3 and 0.015)
     log_h_P[g]     ~ normal(9, 2);      // ~1e3-1e5
     log_beta_I[g]  ~ normal(0.5, 0.5);
     log_h_I[g]     ~ normal(11, 2);
     log_d_I[g]     ~ normal(-2, 0.5);
-    log_alpha_T[g] ~ normal(-3, 0.5);
-    log_f_T[g]     ~ normal(0.5, 0.5);
-    log_gamma_W[g] ~ normal(1.5, 0.5);
-    log_delta_W[g] ~ normal(-4, 1);
-    log_eta_G[g]   ~ normal(3.5, 0.5);
-    log_kappa_G[g] ~ normal(-3, 0.5);
+    // Priors below are provisional, centred on the D15 default values (Q18)
+    log_alpha_T[g] ~ normal(-2.3, 0.5); // default 0.1
+    log_f_T[g]     ~ normal(0.9, 0.5);  // default 2.5
+    log_H_T[g]     ~ normal(2.1, 0.5);  // default 8.5
+    log_k_W[g]     ~ normal(-3.5, 0.5); // default 0.03
+    log_L_W[g]     ~ normal(3.5, 0.5);  // default 35
+    log_k_G[g]     ~ normal(-3.2, 0.5); // default 0.04
+    log_L_G[g]     ~ normal(4.8, 0.5);  // default 120
     log_s_I[g]     ~ normal(-2, 0.5);
   }
 

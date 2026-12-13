@@ -3,6 +3,9 @@
 
 #' Full sepsis ODE system with pathogen and immune dynamics
 #'
+#' Vitals relax towards targets that depend on the pathogen load (`D15`):
+#' temperature T0 + f_T x1 - H_T x2, weight W0 - L_W x1, glucose G0 - L_G x1.
+#'
 #' State variables:
 #'   P - Pathogen load (log10 CFU/g, transformed to linear for dynamics)
 #'   I - Immune effector cells (relative units)
@@ -18,20 +21,21 @@ full_sepsis_ode <- function(t, state, pars) {
     P <- max(P, 1e-10)
     I <- max(I, 1e-10)
 
-    # Pathogen dynamics: growth - immune killing
-    dP <- r_P * P * (1 - P / K_P) - alpha_P * I * P / (P + h_P)
+    # Two saturating signals of the pathogen load: x1 is half way at h_P (fever, weight, glucose),
+    # x2 at rho * h_P (hypothermia, only at very high load)
+    x1 <- P / (P + h_P)
+    x2 <- P / (P + rho * h_P)
+
+    # Pathogen dynamics: growth - killing by immune cells (per cell, D15)
+    dP <- r_P * P * (1 - P / K_P) - alpha_P * I * P
 
     # Immune dynamics: basal production + pathogen-driven activation - death
     dI <- s_I + beta_I * P / (P + h_I) - d_I * I
 
-    # Temperature: homeostasis + pathogen-driven inflammation
-    dT <- alpha_T * (T0 - T) + f_T * P / (P + h_P)
-
-    # Weight: pathogen-driven wasting + recovery
-    dW <- -gamma_W * P / (P + h_P + 1e-6) + delta_W * max(0, W0 - W) * max(0, 1 - P / K_P)
-
-    # Glucose: demand from infection + homeostasis
-    dG <- -eta_G * P / (P + h_P + 1e-6) + kappa_G * (G0 - G)
+    # Vitals move to targets set by the pathogen, so they stay bounded (D15)
+    dT <- alpha_T * (T0 + f_T * x1 - H_T * x2 - T)
+    dW <- k_W * (W0 - L_W * x1 - W)
+    dG <- k_G * (G0 - L_G * x1 - G)
 
     list(c(dP, dI, dT, dW, dG))
   })
@@ -103,7 +107,9 @@ terminal_observations <- function(terminal, animals, p) {
 }
 
 # Data list of full_sepsis.stan.
-build_stan_data_full <- function(vitals, terminal, p) {
+# `rho` is the fixed ratio of the hypothermia to the fever half-saturation (s6 parameters).
+build_stan_data_full <- function(vitals, terminal, p, rho) {
+  if (!is.numeric(rho) || length(rho) != 1 || rho <= 0) stop("rho must be one positive number", call. = FALSE)
   m <- build_obs_matrices(vitals)
   group_vec <- vitals %>%
     distinct(animal_id, outcome) %>%
@@ -112,7 +118,7 @@ build_stan_data_full <- function(vitals, terminal, p) {
     pull(g)
   term <- terminal_observations(terminal, m$animals, p)
   c(list(N_animals = length(m$animals), N_time = length(m$time_points), N_groups = 2L, group = group_vec,
-         times = m$time_points, obs_temp = m$obs_temp, obs_weight = m$obs_weight,
+         times = m$time_points, rho = rho, obs_temp = m$obs_temp, obs_weight = m$obs_weight,
          obs_glucose = m$obs_glucose, obs_mask_temp = m$obs_mask_temp,
          obs_mask_weight = m$obs_mask_weight, obs_mask_glucose = m$obs_mask_glucose),
     term,

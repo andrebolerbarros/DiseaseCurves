@@ -31,15 +31,24 @@ can incorporate CFU measurements and immune cell percentages, providing:
 
 $$
 \begin{aligned}
-\frac{dP}{dt} &= r_P \cdot P \left(1 - \frac{P}{K_P}\right)
-                - \alpha_P \cdot \frac{I \cdot P}{P + h_P} \\[6pt]
+\frac{dP}{dt} &= r_P \cdot P \left(1 - \frac{P}{K_P}\right) - \alpha_P \cdot I \cdot P \\[6pt]
 \frac{dI}{dt} &= s_I + \beta_I \cdot \frac{P}{P + h_I} - d_I \cdot I \\[6pt]
-\frac{dT}{dt} &= \alpha_T (T_0 - T) + f_T \cdot \frac{P}{P + h_P} \\[6pt]
-\frac{dW}{dt} &= -\gamma_W \cdot \frac{P}{P + h_P}
-                + \delta_W \max(0, W_0 - W) \cdot \max\!\left(0, 1 - \frac{P}{K_P}\right) \\[6pt]
-\frac{dG}{dt} &= -\eta_G \cdot \frac{P}{P + h_P} + \kappa_G (G_0 - G)
+\frac{dT}{dt} &= \alpha_T \left(T_0 + f_T x_1 - H_T x_2 - T\right) \\[6pt]
+\frac{dW}{dt} &= k_W \left(W_0 - L_W x_1 - W\right) \\[6pt]
+\frac{dG}{dt} &= k_G \left(G_0 - L_G x_1 - G\right)
 \end{aligned}
 $$
+
+with the two saturating signals of the pathogen load
+
+$$
+x_1 = \frac{P}{P + h_P}, \qquad x_2 = \frac{P}{P + \rho\, h_P}.
+$$
+
+Each vital moves towards a target set by the pathogen, so it stays bounded:
+fever ($f_T x_1$) at moderate load, hypothermia ($H_T x_2$) only at very high
+load, and weight and glucose fall with $x_1$. Killing is per immune cell
+($\alpha_P I P$). $\rho$ is fixed at 1000. The default values are provisional (`D15`).
 
 ```{r setup}
 library(tidyverse)
@@ -99,7 +108,7 @@ plot_phase_portraits(sim_full, outcome_colours)
 ## 3. Bayesian Estimation: Full Model
 
 ```{r stan-full-data}
-stan_data_full <- build_stan_data_full(vitals, terminal, s6$terminal)
+stan_data_full <- build_stan_data_full(vitals, terminal, s6$terminal, rho = s6$parameters$survivor$rho)
 
 cat("Full model Stan data prepared.\n")
 cat("  With pathogen data:", sum(stan_data_full$has_pathogen), "animals\n")
@@ -131,7 +140,7 @@ loo_simple <- readRDS(file.path(project_root, params$s5$out_dir, params$s5$outpu
 
 cat("Model comparison framework:\n\n")
 cat("Simple ODE (latent severity): captures qualitative dynamics with 9 parameters/group\n")
-cat("Full ODE (pathogen + immune): mechanistic with 14 parameters/group\n\n")
+cat("Full ODE (pathogen + immune): mechanistic with 15 parameters/group\n\n")
 cat("The full model should be preferred when:\n")
 cat("  - Pathogen/immune data is available\n")
 cat("  - Mechanistic interpretation is needed\n")

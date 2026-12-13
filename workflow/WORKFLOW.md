@@ -130,7 +130,7 @@ Each vital moves to a target set by S, so it stays bounded (`D15`). t_c is fixed
 - Replace latent severity with explicit pathogen (P) and immune (I) dynamics
 - Integrate terminal CFU and immune cell data
 - Phase space analysis (pathogen-immune portraits)
-- Bayesian estimation of the 14-parameter/group model
+- Bayesian estimation of the 15-parameter/group model
 - Model comparison: simple vs full
 - Outcome prediction framework
 
@@ -138,11 +138,13 @@ Each vital moves to a target set by S, so it stays bounded (`D15`). t_c is fixed
 
 | Variable | Equation |
 |----------|----------|
-| Pathogen P(t) | dP/dt = r_P * P * (1 - P/K_P) - alpha_P * I * P / (P + h_P) |
+| Pathogen P(t) | dP/dt = r_P * P * (1 - P/K_P) - alpha_P * I * P |
 | Immune I(t) | dI/dt = s_I + beta_I * P / (P + h_I) - d_I * I |
-| Temperature T(t) | dT/dt = alpha_T * (T0 - T) + f_T * P / (P + h_P) |
-| Weight W(t) | dW/dt = -gamma_W * P / (P + h_P) + delta_W * max(0, W0 - W) * max(0, 1 - P/K_P) |
-| Glucose G(t) | dG/dt = -eta_G * P / (P + h_P) + kappa_G * (G0 - G) |
+| Temperature T(t) | dT/dt = alpha_T * (T0 + f_T * x1 - H_T * x2 - T) |
+| Weight W(t) | dW/dt = k_W * (W0 - L_W * x1 - W) |
+| Glucose G(t) | dG/dt = k_G * (G0 - L_G * x1 - G) |
+
+with x1 = P / (P + h_P) and x2 = P / (P + rho * h_P). The vitals move to targets set by the pathogen, so they stay bounded (`D15`). rho is fixed at 1000; default values are provisional.
 
 **Output:** Full model fit and forward simulations in `data/06_complex_models/`; outcome prediction is a placeholder
 

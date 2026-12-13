@@ -7,16 +7,18 @@ s6:
     simulation: full_forward_simulation.rds
   stan_file: workflow/05_bayesian_estimation/stan/full_sepsis.stan
   parameters:                              # order matters
-    survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.5, h_P: 10000.0,
-                   s_I: 0.1, beta_I: 2.0, h_I: 100000.0, d_I: 0.1,
-                   alpha_T: 0.05, f_T: 2.0, T0: 37.0,
-                   gamma_W: 5.0, delta_W: 0.02, W0: 100.0,
-                   eta_G: 50.0, kappa_G: 0.04, G0: 160.0}
-    non-survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.15, h_P: 10000.0,
+    # Provisional values (D15): chosen so that the forward simulation looks like the simulator.
+    # rho is fixed (not estimated). Only the killing and immune parameters differ between the groups.
+    survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.3, h_P: 10000.0, rho: 1000,
+               s_I: 0.1, beta_I: 2.0, h_I: 100000.0, d_I: 0.1,
+               alpha_T: 0.1, f_T: 2.5, H_T: 8.5, T0: 37.0,
+               k_W: 0.03, L_W: 35, W0: 100.0,
+               k_G: 0.04, L_G: 120, G0: 160.0}
+    non-survivor: {r_P: 0.3, K_P: 100000000.0, alpha_P: 0.015, h_P: 10000.0, rho: 1000,
                    s_I: 0.1, beta_I: 1.0, h_I: 100000.0, d_I: 0.15,
-                   alpha_T: 0.05, f_T: 2.0, T0: 37.0,
-                   gamma_W: 8.0, delta_W: 0.005, W0: 100.0,
-                   eta_G: 80.0, kappa_G: 0.02, G0: 160.0}
+                   alpha_T: 0.1, f_T: 2.5, H_T: 8.5, T0: 37.0,
+                   k_W: 0.03, L_W: 35, W0: 100.0,
+                   k_G: 0.04, L_G: 120, G0: 160.0}
   P0: 1000.0
   I0: 0.5
   times: {from: 0, to: 168, by: 0.5}
