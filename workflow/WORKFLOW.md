@@ -65,7 +65,7 @@ Bayesian predictive framework for outcome classification.
 - Fit nonlinear mixed-effects models to each vital parameter
 - Estimate group-level and individual-level curve parameters
 - Model forms:
-  - Temperature: double-exponential (acute fever + resolution/decline)
+  - Temperature: double-exponential (acute fever + resolution), plus a delayed logistic drop for non-survivors
   - Weight: saturating loss with optional recovery
   - Glucose: exponential decline to plateau
 - Extract parameter estimates to inform ODE model priors

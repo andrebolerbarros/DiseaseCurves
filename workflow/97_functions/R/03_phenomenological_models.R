@@ -33,10 +33,15 @@ vital_model_spec <- function(vital) {
   switch(vital,
     temperature = list(
       column = "temperature_C",
-      nlme   = y ~ baseline + A * exp(-alpha * t) * (1 - exp(-gamma * t)),
-      fixed  = list(baseline ~ outcome, A ~ outcome, alpha ~ 1, gamma ~ 1),
+      # Fever curve for both outcomes; non-survivors (nonsurv = 1) add a delayed drop (H, t50, width) (Q12)
+      nlme   = y ~ baseline + A * exp(-alpha * t) * (1 - exp(-gamma * t)) - nonsurv * H * plogis((t - t50) / width),
+      fixed  = list(baseline ~ outcome, A ~ outcome, alpha ~ 1, gamma ~ 1, H ~ 1, t50 ~ 1, width ~ 1),
       random = baseline + A ~ 1,
-      nls    = temperature_C ~ baseline + A * exp(-alpha * time_hours / 24) * (1 - exp(-gamma * time_hours / 24))
+      nls    = list(
+        survivor = temperature_C ~ baseline + A * exp(-alpha * time_hours / 24) * (1 - exp(-gamma * time_hours / 24)),
+        `non-survivor` = temperature_C ~ baseline + A * exp(-alpha * time_hours / 24) * (1 - exp(-gamma * time_hours / 24)) -
+          H * plogis((time_hours / 24 - t50) / width)
+      )
     ),
     weight = list(
       column = "weight_pct",
@@ -60,7 +65,7 @@ model_data <- function(vitals, column) {
   vitals %>%
     filter(!is.na(.data[[column]])) %>%
     select(animal_id, outcome, time_hours, all_of(column)) %>%
-    mutate(t = time_hours / 24, y = .data[[column]])
+    mutate(t = time_hours / 24, y = .data[[column]], nonsurv = as.numeric(outcome == "non-survivor"))
 }
 
 # Mixed model across both outcomes; if it fails, one nls fit per outcome group.
@@ -81,7 +86,8 @@ fit_vital_nlme <- function(vitals, vital, p) {
     message("Fitting separate nls models...")
     control <- if (is.null(v$nls_maxiter)) nls.control() else nls.control(maxiter = v$nls_maxiter)
     fit_group <- function(group) {
-      nls(spec$nls, data = filter(data, outcome == group), start = v$start_nls[[group]], control = control)
+      formula <- if (is.list(spec$nls)) spec$nls[[group]] else spec$nls
+      nls(formula, data = filter(data, outcome == group), start = v$start_nls[[group]], control = control)
     }
     list(survivor = fit_group("survivor"), nonsurvivor = fit_group("non-survivor"))
   })
@@ -107,7 +113,7 @@ build_population_predictions <- function(models, grid_hours, outcome_levels) {
     })
   }
   pred_list <- lapply(outcome_levels, function(out) {
-    nd <- tibble(t = t_pred / 24, time_hours = t_pred,
+    nd <- tibble(t = t_pred / 24, time_hours = t_pred, nonsurv = as.numeric(out == "non-survivor"),
                  outcome = factor(out, levels = outcome_levels), animal_id = "population")
     tibble(
       time_hours = t_pred,

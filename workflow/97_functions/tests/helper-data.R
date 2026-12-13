@@ -23,7 +23,8 @@ model_like <- function(params) {
     mutate(animal_id = sprintf("A%02d", i),
            outcome = factor(params$outcome$levels[1 + (i > 6)], levels = params$outcome$levels),
            t = time_hours / 24, n = outcome == "non-survivor", u = rnorm(12)[i],
-           temperature_C = 37 + 0.2 * u + (ifelse(n, 1.5, 2.5) + 0.2 * u) * exp(-0.5 * t) * (1 - exp(-2 * t)) + rnorm(n(), 0, 0.05),
+           temperature_C = 37 + 0.2 * u + (ifelse(n, 1.5, 2.5) + 0.2 * u) * exp(-0.5 * t) * (1 - exp(-2 * t)) -
+             n * 7 * plogis((t - 1.7) / 0.4) + rnorm(n(), 0, 0.05),
            weight_pct = 100 + 0.5 * u - (ifelse(n, 18, 10) + u) * (1 - exp(-ifelse(n, 0.8, 0.5) * t)) + rnorm(n(), 0, 0.2),
            glucose_mgdl = 160 + 3 * u - (ifelse(n, 70, 30) + 2 * u) * (1 - exp(-ifelse(n, 0.5, 0.3) * t)) + rnorm(n(), 0, 1)) %>%
     select(animal_id, outcome, time_hours, temperature_C, weight_pct, glucose_mgdl)

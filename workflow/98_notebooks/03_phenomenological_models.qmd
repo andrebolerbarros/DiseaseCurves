@@ -65,7 +65,11 @@ where:
 
 For **survivors**: $A > 0$, $\alpha$ moderate (fever resolves).
 For **non-survivors**: $A$ starts positive then the model transitions to a
-declining component, captured by adding a sigmoidal drop term.
+declining component, captured by adding a sigmoidal drop term:
+
+$$T(t) = T_0 + A \cdot e^{-\alpha t} \cdot (1 - e^{-\gamma t}) - H \cdot \mathrm{logistic}\!\left(\frac{t - t_{50}}{w}\right)$$
+
+with $H = 0$ for survivors. The drop has depth $H$, midpoint $t_{50}$ (days) and width $w$ (days).
 
 ### Weight Model
 

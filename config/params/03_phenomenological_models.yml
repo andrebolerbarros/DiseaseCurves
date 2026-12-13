@@ -9,10 +9,11 @@ s3:
   grid_hours: {from: 0, to: 168, by: 1}
   control: {maxIter: 200, pnlsTol: 0.01}
   temperature:
-    start_nlme: [37, 0, 2, -1, 0.5, 2]     # baseline (+ non-survivor), A (+ non-survivor), alpha, gamma
+    # baseline (+ non-survivor), A (+ non-survivor), alpha, gamma, then the non-survivor drop: H, t50 (days), width (days)
+    start_nlme: [37, 0, 2, -1, 0.5, 2, 7, 1.7, 0.4]
     start_nls:
       survivor: {baseline: 37, A: 2, alpha: 0.5, gamma: 2}
-      non-survivor: {baseline: 37, A: 2, alpha: 0.3, gamma: 2}
+      non-survivor: {baseline: 37, A: 2, alpha: 2, gamma: 2, H: 7, t50: 1.7, width: 0.4}
     nls_maxiter: 200
   weight:
     start_nlme: [100, 10, 5, 0.5, 0.3]     # W0, delta (+ non-survivor), k (+ non-survivor)

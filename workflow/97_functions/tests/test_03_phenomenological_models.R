@@ -12,6 +12,10 @@ test_that("fits converge on model-shaped data and give one curve per outcome", {
   pred <- build_population_predictions(models, params$s3$grid_hours, params$outcome$levels)
   expect_equal(nrow(pred), 2 * 169)
   expect_false(anyNA(pred))
+  expect_s3_class(models$temperature, "nlme")
+  end <- pred[pred$time_hours == 168, ]
+  expect_lt(end$temp_pred[end$outcome == "non-survivor"], 32)   # delayed drop of non-survivors
+  expect_gt(end$temp_pred[end$outcome == "survivor"], 36)
   p <- plot_phenom_fit(vitals, pred, "temperature_C", "temp_pred", "T", "T", unlist(params$plot$colours))
   expect_length(ggplot_build(p)$data, 2)
 })
