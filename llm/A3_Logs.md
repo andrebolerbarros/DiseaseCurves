@@ -89,3 +89,14 @@
   - Not done: no notebook rendered, no model fitted, Stan syntax not re-checked (CmdStan path not set; `.stan` files unchanged since `pre-migration`), runner script not executed, no `record_check()` calls added.
 - **Commit:** `137b81b`, `cd64b91`, `f4a78f9`, `daeb7b0`, `fe29ed4`, `003669b` (steps 6-11); step 12 is the commit that adds this entry
 - **Next:** André's answers in §3.1 (`Q12`, `Q2`, `Q4` block the most), then bug fixes.
+
+## 2026-12-13 - Answers to the open questions
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** go through the open questions one by one.
+- **Changes:** answers recorded in inbox §3.1; A1a decisions `D3`, `D8`, `D9` confirmed and `D10`-`D13` added as confirmed.
+  - Solved and removed: `Q6` (keep mean log10 CFU and neutrophil % / 10, `D8`/`D9`), `Q9` (`llm/` stays in the repository), `Q15` (outdated lines in A4a and A4b updated with André's permission).
+  - Still open, answered, not implemented: `Q2`-`Q5`, `Q10`-`Q14`.
+- **Commit:** the commit that adds this entry
+- **Next:** implement the answers.

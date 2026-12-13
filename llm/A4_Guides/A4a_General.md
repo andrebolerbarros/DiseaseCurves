@@ -4,7 +4,7 @@ For every AI session that writes code. Notebook rules: A4b.
 
 ## Target layout
 
-These rules apply to new and changed code. The code from 2026-02 does not follow them yet (`Q7` in the inbox); do not migrate it unless a step or request asks for it.
+These rules apply to new and changed code. The code from 2026-02 was migrated to this layout on 2026-12-13.
 
 - **Language:** R (Quarto/knitr); Stan through `cmdstanr`.
 - **One step = its own files:** notebook `workflow/98_notebooks/NN_<step>.qmd`, function file `workflow/97_functions/R/NN_<step>.R`, test file `workflow/97_functions/tests/test_NN_<step>.R`, parameters `config/params/NN_<step>.yml` (top-level key `s<n>:`). `00_utils.R` and `config/params/00_common.yml` hold shared items only.

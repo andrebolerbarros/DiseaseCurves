@@ -81,7 +81,7 @@ None decided.
 - **Approach:** nonlinear mixed-effects (`nlme`), per-group `nls` if `nlme` fails.
 - **Depends on:** S1
 - **Decisions:**
-  - `D3` (2026-12-13, proposed): temperature `baseline + A·exp(-αt)·(1 - exp(-γt))`; weight and glucose saturating exponential `y0 - Δ·(1 - exp(-kt))`, t in days.
+  - `D3` (2026-12-13, confirmed): temperature `baseline + A·exp(-αt)·(1 - exp(-γt))`; weight and glucose saturating exponential `y0 - Δ·(1 - exp(-kt))`, t in days. Non-survivor temperature gets an added delayed hypothermia term (smooth drop, logistic in time; not built yet, `Q12`).
 
 #### B - Implementation
 
@@ -118,6 +118,8 @@ None decided.
 - **Decisions:**
   - `D6` (2026-12-13, proposed): group-level parameters on the log scale, no animal-level effects; priors as written in `ode_sepsis.stan`.
   - `D7` (2026-12-13, proposed): time points after death are masked.
+  - `D11` (2026-12-13, confirmed): leave-one-out model comparison leaves out one animal.
+  - `D13` (2026-12-13, confirmed): each vital has its own observation mask (also applies to S6).
 
 #### B - Implementation
 
@@ -135,8 +137,10 @@ None decided.
 - **Approach:** 5-state ODE, forward simulation, phase portraits, Stan fit with terminal CFU and immune data.
 - **Depends on:** S5
 - **Decisions:**
-  - `D8` (2026-12-13, proposed): pathogen observation = mean log10 CFU across organs.
-  - `D9` (2026-12-13, proposed): immune observation = neutrophil % / 10.
+  - `D8` (2026-12-13, confirmed): pathogen observation = mean log10 CFU across organs.
+  - `D9` (2026-12-13, confirmed): immune observation = neutrophil % / 10.
+  - `D10` (2026-12-13, confirmed): the intended full model is the one in `full_sepsis.stan` (shared half-saturation `h_P`, no immune effect on the vitals).
+  - `D12` (2026-12-13, confirmed): terminal CFU and immune values are compared with the prediction at each animal's sacrifice time.
 
 #### B - Implementation
 

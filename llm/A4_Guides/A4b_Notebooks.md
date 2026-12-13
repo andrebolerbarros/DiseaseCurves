@@ -1,6 +1,6 @@
 # Notebook rules - DiseaseCurves
 
-For any AI session building notebooks. Read with A4a. The 2026-02 notebooks predate these rules (`Q7`).
+For any AI session building notebooks. Read with A4a. The 2026-02 notebooks were moved to the A4a layout on 2026-12-13; their text predates these rules.
 
 ## 0. Notebook rules
 
@@ -27,7 +27,7 @@ Designed to help writing analysis reports delivered to researchers.
 
 ## 2. Notebook skeleton
 
-The logic of every notebook: *question → data → model/analysis → validation of what was done → results → does the result hold → what it means*. Template: `workflow/98_notebooks/00_template.qmd` (not written yet; create it from this skeleton with the first new notebook).
+The logic of every notebook: *question → data → model/analysis → validation of what was done → results → does the result hold → what it means*. Template: `workflow/98_notebooks/00_template.qmd` (built from this skeleton).
 
 ```
 Header block
