@@ -2,6 +2,10 @@
 
 #' Simple sepsis ODE system
 #'
+#' Every vital moves towards a target that depends on S, so it stays bounded
+#' (`D15`): temperature T0 + a_T S - b_T S^2, weight W0 - L_W S, glucose G0 - L_G S.
+#' The clearance term c_S t/(t + t_c) ramps up with time (adaptive response).
+#'
 #' State variables:
 #'   S - Disease severity (latent, unitless, 0-1 scale)
 #'   T - Body temperature (degrees C)
@@ -14,18 +18,15 @@
 simple_sepsis_ode <- function(t, state, pars) {
   with(as.list(c(state, pars)), {
 
-    # Disease severity dynamics (logistic growth with immune clearance)
-    dS <- r_S * S * (1 - S / K_S) - c_S * S
+    # Disease severity: logistic growth, clearance that ramps up over time
+    dS <- r_S * S * (1 - S / K_S) - c_S * t / (t + t_c) * S
 
-    # Temperature: homeostatic regulation + inflammatory drive
-    dT <- alpha_T * (T0 - T) + beta_T * S
+    # Temperature: moves to a target that rises (fever) then falls (hypothermia) with S
+    dT <- alpha_T * (T0 + a_T * S - b_T * S^2 - T)
 
-    # Weight: disease-driven loss + recovery (only when severity decreasing)
-    recovery <- delta_W * pmax(0, W0 - W) * pmax(0, 1 - S)
-    dW <- -gamma_W * S + recovery
-
-    # Glucose: metabolic demand from disease + homeostasis
-    dG <- -eta_G * S + kappa_G * (G0 - G)
+    # Weight and glucose: move to targets that fall with S
+    dW <- k_W * (W0 - L_W * S - W)
+    dG <- k_G * (G0 - L_G * S - G)
 
     list(c(dS, dT, dW, dG))
   })

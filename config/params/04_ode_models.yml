@@ -5,18 +5,24 @@ s4:
     optim: ode_optim_results.rds
     simulation: forward_simulation.rds
   parameters:                          # order matters
-    survivor: {r_S: 0.15, K_S: 0.6, c_S: 0.12, alpha_T: 0.05, beta_T: 3.0, T0: 37.0,
-               gamma_W: 8.0, delta_W: 0.03, W0: 100.0, eta_G: 40.0, kappa_G: 0.04, G0: 160.0}
-    non-survivor: {r_S: 0.20, K_S: 1.0, c_S: 0.05, alpha_T: 0.05, beta_T: 3.0, T0: 37.0,
-                   gamma_W: 12.0, delta_W: 0.01, W0: 100.0, eta_G: 60.0, kappa_G: 0.03, G0: 160.0}
+    # Provisional values (D15): chosen so that the forward simulation looks like the simulator.
+    # Only r_S, K_S and c_S differ between the groups. t_c is fixed, not estimated.
+    survivor: {r_S: 0.25, K_S: 0.6, c_S: 0.4, t_c: 48,
+               alpha_T: 0.1, a_T: 15, b_T: 24, T0: 37.0,
+               k_W: 0.03, L_W: 40, W0: 100.0,
+               k_G: 0.04, L_G: 160, G0: 160.0}
+    non-survivor: {r_S: 0.2, K_S: 1.0, c_S: 0.05, t_c: 48,
+                   alpha_T: 0.1, a_T: 15, b_T: 24, T0: 37.0,
+                   k_W: 0.03, L_W: 40, W0: 100.0,
+                   k_G: 0.04, L_G: 160, G0: 160.0}
   S0: 0.01
   times: {from: 0, to: 168, by: 0.5}
   sensitivity:
-    parameters: [r_S, K_S, c_S, beta_T, gamma_W, eta_G]
+    parameters: [r_S, K_S, c_S, a_T, L_W, L_G]
     multipliers: [0.5, 0.75, 1.0, 1.5, 2.0]
   residual_scales: {temperature: 2, weight: 5, glucose: 20}   # D5
   optim:
-    parameters: [r_S, K_S, c_S, beta_T, gamma_W, eta_G]
+    parameters: [r_S, K_S, c_S, a_T, L_W, L_G]
     method: Nelder-Mead
     maxit: 5000
     failure_penalty: 1.0e+10

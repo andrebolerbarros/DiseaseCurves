@@ -26,18 +26,24 @@ they are all driven by an underlying disease process. We model this via a
 
 $$
 \begin{aligned}
-\frac{dS}{dt} &= r_S \cdot S \left(1 - \frac{S}{K_S}\right) - c_S \cdot S \\[6pt]
-\frac{dT}{dt} &= \alpha_T (T_0 - T) + \beta_T \cdot S \\[6pt]
-\frac{dW}{dt} &= -\gamma_W \cdot S + \delta_W (W_0 - W) \cdot \max(0, 1 - S) \\[6pt]
-\frac{dG}{dt} &= -\eta_G \cdot S + \kappa_G (G_0 - G)
+\frac{dS}{dt} &= r_S \cdot S \left(1 - \frac{S}{K_S}\right) - c_S \frac{t}{t + t_c} \cdot S \\[6pt]
+\frac{dT}{dt} &= \alpha_T \left(T_0 + a_T S - b_T S^2 - T\right) \\[6pt]
+\frac{dW}{dt} &= k_W \left(W_0 - L_W S - W\right) \\[6pt]
+\frac{dG}{dt} &= k_G \left(G_0 - L_G S - G\right)
 \end{aligned}
 $$
 
 **Survivors vs Non-survivors** differ primarily in:
 
+- $r_S$: growth rate of severity
 - $K_S$: severity ceiling (lower for survivors = immune control)
 - $c_S$: clearance rate (higher for survivors = effective immunity)
-- Recovery rates ($\delta_W$, $\kappa_G$)
+
+Each vital moves towards a target set by $S$, so it stays bounded: temperature
+rises with mild severity (fever, $a_T$) and falls with high severity (hypothermia,
+$b_T$), weight and glucose fall with $S$ ($L_W$, $L_G$). The clearance ramp
+$t/(t+t_c)$ models an immune response that builds up; $t_c$ is fixed (48 h).
+The default values are provisional (`D15`).
 
 ```{r setup}
 library(tidyverse)

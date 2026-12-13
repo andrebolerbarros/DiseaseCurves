@@ -87,14 +87,16 @@ Bayesian predictive framework for outcome classification.
 
 | Variable | Equation |
 |----------|----------|
-| Severity S(t) | dS/dt = r_S * S * (1 - S/K_S) - c_S * S |
-| Temperature T(t) | dT/dt = alpha_T * (T0 - T) + beta_T * S |
-| Weight W(t) | dW/dt = -gamma_W * S + delta_W * (W0 - W) * max(0, 1-S) |
-| Glucose G(t) | dG/dt = -eta_G * S + kappa_G * (G0 - G) |
+| Severity S(t) | dS/dt = r_S * S * (1 - S/K_S) - c_S * t/(t + t_c) * S |
+| Temperature T(t) | dT/dt = alpha_T * (T0 + a_T * S - b_T * S^2 - T) |
+| Weight W(t) | dW/dt = k_W * (W0 - L_W * S - W) |
+| Glucose G(t) | dG/dt = k_G * (G0 - L_G * S - G) |
+
+Each vital moves to a target set by S, so it stays bounded (`D15`). t_c is fixed at 48 h; default values are provisional.
 
 **Key differences between groups:**
-- Survivors: lower K_S (severity ceiling), higher c_S (clearance), higher recovery rates
-- Non-survivors: higher K_S, lower c_S, weaker recovery
+- Survivors: lower K_S (severity ceiling), higher c_S (clearance)
+- Non-survivors: higher K_S, lower c_S; the vital parameters are shared
 
 **Output:** Optimised parameters and forward simulation in `data/04_ode_models/`
 
