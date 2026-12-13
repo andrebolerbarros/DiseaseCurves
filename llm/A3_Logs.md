@@ -46,3 +46,12 @@
 - **Changes:** functions from `02_model_functions.R` and `03_plotting_utils.R` moved to `97_functions/R/` (`00`, `02`-`06`) with tests; both scripts deleted; plot functions take colour arguments; the six notebooks use the new setup block and colours from `config/params/00_common.yml`; §3.3 stubs updated. Unit tests pass, notebooks parse, and function bodies match `pre-migration` except the colour arguments. Notebooks not rendered. README and `WORKFLOW.md` still name the deleted scripts until step 12.
 - **Commit:** the commit that adds this entry
 - **Next:** migration step 3 (`00_template.qmd`).
+
+## 2026-12-13 - Q7 step 3: notebook template
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** migration step 3.
+- **Changes:** added `workflow/98_notebooks/00_template.qmd` (A4b skeleton, same setup block as notebooks 01-06); §3.3 stub. Parses; not rendered. A4b still says the template is not written (left for André).
+- **Commit:** the commit that adds this entry
+- **Next:** migration step 4 (simulator).

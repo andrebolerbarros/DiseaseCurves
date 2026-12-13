@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: steps 1-2 of 12 done, next is step 3 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
+**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: steps 1-3 of 12 done, next is step 4 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
 
 **Open:** Q: 11 · Plan: 0 · Code: 0 · Backlog: 0
 
@@ -108,6 +108,7 @@ Not run yet.
 
 #### Notebooks
 
+##### 00_template.qmd — Q7 · not yet reviewed
 ##### 01_data_preparation.qmd — S1 · not yet reviewed
 ##### 02_exploratory_analysis.qmd — S2 · not yet reviewed
 ##### 03_phenomenological_models.qmd — S3 · not yet reviewed
