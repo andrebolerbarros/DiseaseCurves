@@ -95,6 +95,10 @@ cat("Stan model compiled successfully.\n")
 fit <- do.call(model$sample, c(list(data = stan_data), s5$sampling))
 
 cat("Sampling complete.\n")
+
+# Saved at once, so that a later failure does not lose the fit
+fit$save_object(file.path(output_dir, s5$outputs$fit))
+saveRDS(stan_data, file.path(output_dir, s5$outputs$stan_data))
 ```
 
 ## 4. Diagnostics
@@ -171,8 +175,9 @@ p_ppc_surv / p_ppc_nonsurv
 ## 7. Model Comparison (LOO-CV)
 
 ```{r loo}
-# Compute LOO for model comparison with phenomenological model
+# Leave-one-animal-out: log_lik holds one value per animal
 loo_result <- fit$loo()
+saveRDS(loo_result, file.path(output_dir, s5$outputs$loo))
 print(loo_result)
 
 cat("\nPareto k diagnostics:\n")
@@ -201,10 +206,6 @@ cat("Implementation in the next notebook (06_complex_models).\n")
 ## 9. Save Results
 
 ```{r save}
-fit$save_object(file.path(output_dir, s5$outputs$fit))
-saveRDS(stan_data, file.path(output_dir, s5$outputs$stan_data))
-saveRDS(loo_result, file.path(output_dir, s5$outputs$loo))
-
 cat("Bayesian estimation results saved to:", output_dir, "\n")
 ```
 

@@ -190,12 +190,20 @@ generated quantities {
   array[N_animals, N_time] real temp_rep;
   array[N_animals, N_time] real weight_rep;
   array[N_animals, N_time] real glucose_rep;
+  // Pointwise log-likelihood for LOO: one value per animal (whole trajectory left out)
+  vector[N_animals] log_lik = rep_vector(0, N_animals);
 
   for (i in 1:N_animals) {
     for (t in 1:N_time) {
       temp_rep[i, t]    = normal_rng(pred_temp[i, t], sigma_T);
       weight_rep[i, t]  = normal_rng(pred_weight[i, t], sigma_W);
       glucose_rep[i, t] = normal_rng(pred_glucose[i, t], sigma_G);
+
+      if (obs_mask[i, t] == 1) {
+        log_lik[i] += normal_lpdf(obs_temp[i, t] | pred_temp[i, t], sigma_T)
+                      + normal_lpdf(obs_weight[i, t] | pred_weight[i, t], sigma_W)
+                      + normal_lpdf(obs_glucose[i, t] | pred_glucose[i, t], sigma_G);
+      }
     }
   }
 }
