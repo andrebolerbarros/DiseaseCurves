@@ -18,7 +18,9 @@ _freeze/
 *.o
 *.hpp
 
-# Data (keep templates, ignore large files)
+# Data (never commit data files; only the summary is tracked)
+data/*
+!data/DataSummary.md
 *.rds
 *.RDS
 
