@@ -174,3 +174,13 @@
 - **Changes:** README directory tree now shows the pointer files, the `llm/` contents and the workflow summaries; new "AI-assisted work" section; blank line added before the bullet list under "Repo Summaries"; "Restructured" date updated. From now on commits carry no `Co-Authored-By` trailer.
 - **Commit:** the commit that adds this entry
 - **Next:** none
+
+## 2026-12-13 - Bounded vitals built (Q16, D15)
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** build the bounded vitals.
+- **Changes:** S4 (R, `59506c0`): clearance ramp `c_S t/(t+t_c)`, vitals relax to targets `T0 + a_T S - b_T S^2`, `W0 - L_W S`, `G0 - L_G S`; renamed parameters and new defaults in `04_ode_models.yml`; sensitivity and fit lists now `r_S, K_S, c_S, a_T, L_W, L_G`; tests (hand-computed derivative, boundedness, group differences). S5 (`c417708`): `ode_sepsis.stan` with the same equations, `t_c` as data (`build_stan_data_simple(vitals, t_c)`), new parameters `log_a_T, log_b_T, log_k_W, log_L_W, log_k_G, log_L_G`, provisional priors centred on the defaults. S6 (`b2c9b43`): `full_sepsis_ode` and `full_sepsis.stan` with `x1`, `x2` (`rho` fixed at 1000, data), per-cell killing `alpha_P I P`, new parameters `H_T, k_W, L_W, k_G, L_G` (15 per group, was 14); `build_stan_data_full(..., rho)`. Notebooks 04-06, `WORKFLOW.md` and `WorkflowSummary.md` updated. Inbox: `Q16` solved and removed; `Q18` (priors) stays open.
+- **Checks:** unit tests pass (all steps), purl+parse of all code and notebooks passes, both Stan files pass `check_syntax`. Forward simulation (scratch, no fitting) with the new defaults: simple survivor peaks at 39 °C and returns to 37 °C; simple non-survivor falls to about 32 °C, weight about 68 %, glucose about 29 mg/dL; full survivor clears slowly, full non-survivor reaches 7.8 log10 CFU, 32 °C, 65 %, 40 mg/dL. Nothing rendered, nothing sampled; the Stan models are syntax-checked only.
+- **Commit:** the commit that adds this entry
+- **Next:** André to review the provisional defaults and answer `Q18` (priors) and `Q19` (glucose fit).

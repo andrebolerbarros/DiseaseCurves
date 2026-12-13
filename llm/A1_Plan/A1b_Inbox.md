@@ -4,18 +4,18 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Next: build the bounded vitals (`Q16`, `D15`) and move the Stan priors into `config/params`.
+**Where we are:** 2026-12-13 — migration to the A4a layout done; answers to the earlier questions implemented. Unit tests pass, notebooks parse and the Stan files pass `check_syntax`; none has been rendered or fitted. Bounded vitals built (`D15`, R and Stan; syntax-checked only). Next: priors for the new parameters and their move into `config/params` (`Q18`).
 
-**Open:** Q: 3 · Plan: 0 · Code: 0 · Backlog: 0
+**Open:** Q: 2 · Plan: 0 · Code: 0 · Backlog: 0
 
 | Step | Name | Status | Last change | Open items |
 |---|---|---|---|---|
 | S1 | Data preparation | draft | 2026-12-13 | — |
 | S2 | Exploratory analysis | draft | 2026-12-13 | — |
 | S3 | Phenomenological models | draft | 2026-12-13 | Q19 |
-| S4 | ODE model (latent severity) | draft | 2026-12-13 | Q16 |
+| S4 | ODE model (latent severity) | draft | 2026-12-13 | — |
 | S5 | Bayesian estimation | draft | 2026-12-13 | Q18 |
-| S6 | Full mechanistic model | draft | 2026-12-13 | Q16, Q18 |
+| S6 | Full mechanistic model | draft | 2026-12-13 | Q18 |
 
 Project-wide: —.
 
@@ -39,15 +39,6 @@ Project-wide: —.
 
 
 
-
-
-* Q16 (2026-12-13) · S6: The default forward simulation of the full model (`D10`, same equations as `full_sepsis.stan`) is not plausible: temperature rises to 77 °C (the fever term can only push up, `f_T / alpha_T` = 40 °C), weight falls to -659 % and glucose to -1088 mg/dL (the loss terms have no floor), and pathogen reaches its ceiling in both groups. Stan has the same structure, so simulated non-survivor hypothermia cannot be reproduced. Do you want to rebuild the vital equations (e.g. bounded responses, a way to fall below baseline) and the default values?
-  - **Priority:** High
-  - **Status:** Open
-  - **Resolution:**
-  - **Feedback:**
-    A: (chat, 2026-12-13) bounded vitals: each vital relaxes towards a target set by the driver; review the full model's pathogen clearance in the same pass.
-    C: recorded as `D14` in A1a. Proposal written: `Z_Notes/2026-12-13_bounded_vitals_proposal.md` (`D15`); D-a to D-e answered as recommended (`D15` confirmed); to be built.
 
 
 * Q18 (2026-12-13) · S5, S6: The bounded-vitals equations (`D15`) add parameters to the Stan models (`a_T`, `b_T`, `k_W`, `L_W`, `k_G`, `L_G`, `H_T`) that need priors, and A4a asks for priors as data in `config/params` instead of in the `.stan` files. Priors are a modelling choice. Proposal: I write prior values from the provisional defaults (log-scale normals with SD 0.5-1) in the same change that moves all priors into `config/params`, and you review them before any fit. Is that acceptable, or do you want to supply the priors?

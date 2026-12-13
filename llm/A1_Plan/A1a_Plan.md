@@ -98,10 +98,10 @@ None decided.
 - **Approach:** forward simulation, one-at-a-time sensitivity, least-squares fit to group means.
 - **Depends on:** S1
 - **Decisions:**
-  - `D4` (2026-12-13, proposed): `dS/dt = r_S·S·(1 - S/K_S) - c_S·S`; T, W, G driven by S with homeostatic return (equations in `WORKFLOW.md`, step 4).
+  - `D4` (2026-12-13, proposed; equations amended by `D15`): `dS/dt = r_S·S·(1 - S/K_S) - c_S·t/(t + t_c)·S`; T, W, G relax towards targets set by S (equations in `WORKFLOW.md`, step 4).
   - `D5` (2026-12-13, proposed): least-squares residuals scaled by 2 °C, 5 % and 20 mg/dL; initial S = 0.01.
   - `D14` (2026-12-13, confirmed, S4 and S6): the vitals are bounded: each relaxes towards a target set by the disease driver (severity in S4, pathogen in S6), so temperature can fall below baseline and weight and glucose cannot go negative. Equations and default values not decided yet (`Q16`); changing them sends S4-S6 back through the migration checks.
-  - `D15` (2026-12-13, confirmed, S4 and S6): bounded vitals as in `Z_Notes/2026-12-13_bounded_vitals_proposal.md`: simple-model clearance ramps with time (`t_c` fixed at 48 h, set in config, passed to Stan as data); full-model killing per cell (`alpha_P I P`), so `h_P` no longer appears in killing (amends `D10`); hypothermia through a second saturation with `rho` fixed at 1000; default values provisional. Not built yet.
+  - `D15` (2026-12-13, confirmed, S4 and S6): bounded vitals as in `Z_Notes/2026-12-13_bounded_vitals_proposal.md`: simple-model clearance ramps with time (`t_c` fixed at 48 h, set in config, passed to Stan as data); full-model killing per cell (`alpha_P I P`), so `h_P` no longer appears in killing (amends `D10`); hypothermia through a second saturation with `rho` fixed at 1000; default values provisional. Built 2026-12-13 (commits `59506c0` S4 R, `c417708` S5 Stan, `b2c9b43` S6 R and Stan); the Stan priors for the new parameters are provisional (`Q18`).
 
 #### B - Implementation
 
