@@ -129,3 +129,12 @@
 - **Changes:** `Q16`: bounded vitals chosen, recorded as A1a `D14`; the simple model has the same problem (non-survivors reach 82 °C and negative weight); stays open until built. `Q17` solved and removed: a missing baseline stops the data builder (current behaviour).
 - **Commit:** the commit that adds this entry
 - **Next:** propose equations and defaults for `D14`.
+
+## 2026-12-13 - Bounded-vitals proposal
+- **Type:** chat
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** write the proposal for `Q16`.
+- **Changes:** added `Z_Notes/2026-12-13_bounded_vitals_proposal.md`; A1a `D15` (proposed); `Q16` feedback line. Default values were only checked by forward simulation in a scratch script outside the repository; no code in the repository changed.
+- **Commit:** the commit that adds this entry
+- **Next:** André's answers to D-a to D-e.
