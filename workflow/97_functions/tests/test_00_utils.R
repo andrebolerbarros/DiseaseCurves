@@ -37,3 +37,14 @@ test_that("record_check records PASS and WARN, stops on FAIL, and needs a file",
   expect_equal(read_tsv(f)$status, c("WARN", "FAIL"))
   expect_error(record_check("c3", "three", TRUE, file = NULL), "record_check.file")
 })
+
+test_that("configured colours match those of the pre-migration plotting script", {
+  p <- load_params(file.path(getOption("project.root"), "config", "params"))
+  expect_identical(unlist(p$plot$colours), c(survivor = "#2166AC", "non-survivor" = "#B2182B"))
+  expect_identical(unlist(p$plot$fills), c(survivor = "#92C5DE", "non-survivor" = "#F4A582"))
+})
+
+test_that("theme_sepsis puts the legend at the bottom", {
+  suppressPackageStartupMessages(library(ggplot2))
+  expect_equal(theme_sepsis()$legend.position, "bottom")
+})

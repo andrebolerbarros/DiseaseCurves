@@ -45,3 +45,14 @@ record_check <- function(id, description, ok, detail = "", on_fail = c("stop", "
   if (status == "FAIL") stop(sprintf("Check %s failed: %s (%s)", id, description, detail), call. = FALSE)
   invisible(status)
 }
+
+# Shared ggplot theme.
+theme_sepsis <- function(base_size = 12) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      panel.grid.minor = element_blank(),
+      strip.text       = element_text(face = "bold", size = base_size),
+      legend.position  = "bottom",
+      plot.title       = element_text(face = "bold", hjust = 0)
+    )
+}

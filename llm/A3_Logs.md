@@ -37,3 +37,12 @@
 - **Changes:** added `config/environment.yml`, `config/params/00_common.yml`, `workflow/97_functions/` (`00_utils.R`, `run_tests.R`, tests); `.gitignore` rules for `scratch/`, rendered notebooks, Stan binaries and `results/`; `00_utils.R` stub in §3.3. Parse check and unit tests pass (`/opt/conda/envs/R`, testthat built under R 4.4.3 warning). No existing code changed. Tag `pre-migration` set before this step.
 - **Commit:** the commit that adds this entry
 - **Next:** migration step 2 (split model and plotting functions).
+
+## 2026-12-13 - Q7 step 2: split model and plotting functions
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** migration step 2.
+- **Changes:** functions from `02_model_functions.R` and `03_plotting_utils.R` moved to `97_functions/R/` (`00`, `02`-`06`) with tests; both scripts deleted; plot functions take colour arguments; the six notebooks use the new setup block and colours from `config/params/00_common.yml`; §3.3 stubs updated. Unit tests pass, notebooks parse, and function bodies match `pre-migration` except the colour arguments. Notebooks not rendered. README and `WORKFLOW.md` still name the deleted scripts until step 12.
+- **Commit:** the commit that adds this entry
+- **Next:** migration step 3 (`00_template.qmd`).

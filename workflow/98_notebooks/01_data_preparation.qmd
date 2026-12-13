@@ -30,6 +30,12 @@ library(openxlsx)
 library(knitr)
 
 project_root <- here::here()
+source_dir <- file.path(project_root, "workflow", "97_functions", "R")
+for (f in list.files(source_dir, "[.]R$", full.names = TRUE)) source(f)
+params <- load_params(file.path(project_root, "config", "params"))
+outcome_colours <- unlist(params$plot$colours)
+outcome_fills   <- unlist(params$plot$fills)
+options(record_check.file = file.path(project_root, params$paths$checks_file))
 raw_dir      <- file.path(project_root, "data", "01_raw")
 processed_dir <- file.path(project_root, "data", "02_processed")
 ```
@@ -134,7 +140,7 @@ ggplot(vitals_long, aes(x = time_hours, y = value,
   geom_line(alpha = 0.5) +
   geom_point(alpha = 0.6, size = 1) +
   facet_wrap(~ parameter, scales = "free_y", ncol = 1) +
-  scale_colour_manual(values = c("survivor" = "#2166AC", "non-survivor" = "#B2182B")) +
+  scale_colour_manual(values = outcome_colours) +
   labs(x = "Time (hours post-CLP)", y = "Value", colour = "Outcome",
        title = "Raw Vital Parameter Trajectories") +
   theme_minimal() +

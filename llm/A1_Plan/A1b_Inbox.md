@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: step 1 of 12 (scaffold) done, next is step 2 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
+**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: steps 1-2 of 12 done, next is step 3 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
 
 **Open:** Q: 11 · Plan: 0 · Code: 0 · Backlog: 0
 
@@ -118,10 +118,13 @@ Not run yet.
 #### Scripts
 
 ##### 00_utils.R (+ test_00_utils.R, run_tests.R) — Q7 · not yet reviewed
+##### 02_exploratory_analysis.R (+ test) — S2 · not yet reviewed
+##### 03_phenomenological_models.R (+ test) — S3 · not yet reviewed
+##### 04_ode_models.R (+ test) — S4 · not yet reviewed
+##### 05_bayesian_estimation.R (+ test) — S5 · not yet reviewed
+##### 06_complex_models.R (+ test) — S6 · not yet reviewed
 ##### 00_generate_simulated_data.R — S1 · not yet reviewed
 ##### 01_data_preparation.R — S1 · not yet reviewed
-##### 02_model_functions.R — S4 · not yet reviewed
-##### 03_plotting_utils.R — S2 · not yet reviewed
 ##### ode_sepsis.stan — S5 · not yet reviewed
 ##### full_sepsis.stan — S6 · not yet reviewed
 ##### simple_sepsis.stan — unused · not yet reviewed
