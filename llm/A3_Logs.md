@@ -55,3 +55,12 @@
 - **Changes:** added `workflow/98_notebooks/00_template.qmd` (A4b skeleton, same setup block as notebooks 01-06); §3.3 stub. Parses; not rendered. A4b still says the template is not written (left for André).
 - **Commit:** the commit that adds this entry
 - **Next:** migration step 4 (simulator).
+
+## 2026-12-13 - Q7 step 4: simulator
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** migration step 4.
+- **Changes:** `00_generate_simulated_data.R` replaced by `97_functions/R/90_simulate.R`, `config/params/90_simulate.yml` and runner `99_scripts/90_simulate_data.R`; tests plus temporary `tests/legacy/legacy_90.R`. Seed-42 tables identical to the old code. Output folders unchanged, so `Q1` still applies. The `rstudioapi` fallback for finding the project root was dropped. The stop message in `01_data_preparation.R` still names the old script until step 5 removes that file.
+- **Commit:** the commit that adds this entry
+- **Next:** migration step 5 (data preparation).

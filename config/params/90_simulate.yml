@@ -1,0 +1,71 @@
+# Settings of the simulated data (development only). Ranges [lo, hi] are drawn uniformly per animal.
+sim:
+  seed: 42
+  output:
+    raw_dir: data/01_raw          # where step 1 reads from (moves in migration step 11, see Q1)
+    sim_dir: data/03_simulated
+    vitals_xlsx: vital_parameters.xlsx
+    terminal_xlsx: terminal_measurements.xlsx
+    vitals_xlsx_copy: vital_parameters_simulated.xlsx
+    terminal_xlsx_copy: terminal_measurements_simulated.xlsx
+    vitals_csv: vitals_long.csv
+    terminal_csv: terminal_data.csv
+    animals_csv: animal_info.csv
+  design:
+    n_animals: 20
+    n_survivors: 12
+    time_hours: [0, 6, 12, 24, 48, 72, 96, 120, 168]
+    death_hours: {from: 48, to: 144, by: 6}
+    sexes: ["M", "F"]
+    n_cages: 5
+    animals_per_cage: 4
+    body_weight_g: {mean: 25, sd: 2}
+  temperature:                    # degrees C
+    baseline: 37.0
+    noise_sd: 0.3
+    survivor:
+      peak_time: [6, 18]
+      peak_mag: [1.0, 2.5]
+      decay_rate: [0.02, 0.05]
+      onset_rate: 0.5
+      late_start_h: 48
+      late_decay_rate: 0.01
+    nonsurvivor:
+      peak_time: [6, 18]
+      peak_mag: [1.5, 3.0]
+      hypo_rate: [0.03, 0.08]
+      hypo_floor: [29, 32]
+      fever_width_rate: 0.1
+      hypo_start_h: 24
+  weight:                         # % of baseline
+    noise_sd: 1.5
+    bounds: [60, 105]
+    survivor:
+      nadir_time: [24, 72]
+      max_loss: [5, 15]
+      recovery: [0.01, 0.03]
+      onset_rate: 0.05
+      rebound_factor: 0.5
+      max_pct: 100
+    nonsurvivor:
+      loss_rate: [0.08, 0.2]
+      max_loss: [18, 30]
+  glucose:                        # mg/dL
+    baseline: [140, 180]
+    noise_sd: 12
+    min: 20
+    survivor:
+      nadir_time: [12, 36]
+      nadir_drop: [30, 60]
+      recovery: [0.02, 0.06]
+      nadir_width_h: 12
+      cap_above_baseline: 10
+    nonsurvivor:
+      drop_rate: [0.5, 1.5]
+      floor: [30, 60]
+  cfu_log10:                      # per organ; the order of the organs matters for the random draws
+    survivor:    {blood: [0, 2], spleen: [1, 3], liver: [0.5, 2.5], kidney: [0, 2], lung: [0.5, 2.5]}
+    nonsurvivor: {blood: [4, 7], spleen: [5, 8], liver: [4, 7], kidney: [3, 6], lung: [4, 7]}
+  immune_pct:                     # % of live cells; order matters
+    survivor:    {neutrophils_pct: [15, 35], macrophages_pct: [8, 20], t_cells_pct: [20, 40], b_cells_pct: [15, 30]}
+    nonsurvivor: {neutrophils_pct: [35, 70], macrophages_pct: [15, 35], t_cells_pct: [5, 15], b_cells_pct: [5, 15]}
