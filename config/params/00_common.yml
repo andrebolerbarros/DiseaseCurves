@@ -1,0 +1,16 @@
+# Shared settings. Each step's own settings go in NN_<step>.yml.
+paths:
+  rawdata: data/00_rawdata
+  results: results/simulated          # change when real data are used (real-data results are not committed)
+  checks_file: results/simulated/checks.tsv
+outcome:
+  levels: [survivor, non-survivor]
+plot:
+  colours: {survivor: "#2166AC", non-survivor: "#B2182B"}
+  fills: {survivor: "#92C5DE", non-survivor: "#F4A582"}
+  model_line: "#333333"
+vitals:
+  labels:
+    temperature_C: "Temperature (C)"
+    weight_pct: "Weight (% baseline)"
+    glucose_mgdl: "Glucose (mg/dL)"

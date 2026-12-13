@@ -40,3 +40,18 @@ desktop.ini
 # Local-only
 ZZ_Old/
 .ipynb_checkpoints/
+
+# Throwaway work
+scratch/
+
+# Rendered notebooks
+workflow/98_notebooks/*.html
+
+# Compiled Stan models (no extension on Linux)
+workflow/05_bayesian_estimation/stan/*
+!workflow/05_bayesian_estimation/stan/*.stan
+
+# Results: only those from simulated data are committed
+results/*
+!results/ResultsSummary.md
+!results/simulated/

@@ -28,3 +28,12 @@
 - **Changes:** `Z_Notes/2026-12-13_migration_plan.md` created; decisions D1-D7 recorded in its §7; note added to `Q8`; `Q4` corrected; `Q11` opened. No code changed.
 - **Commit:** the commit that adds this entry
 - **Next:** start the plan at step 0, when André asks.
+
+## 2026-12-13 - Q7 step 1: scaffold
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** start the migration.
+- **Changes:** added `config/environment.yml`, `config/params/00_common.yml`, `workflow/97_functions/` (`00_utils.R`, `run_tests.R`, tests); `.gitignore` rules for `scratch/`, rendered notebooks, Stan binaries and `results/`; `00_utils.R` stub in §3.3. Parse check and unit tests pass (`/opt/conda/envs/R`, testthat built under R 4.4.3 warning). No existing code changed. Tag `pre-migration` set before this step.
+- **Commit:** the commit that adds this entry
+- **Next:** migration step 2 (split model and plotting functions).

@@ -4,7 +4,7 @@
 
 ## 1. Summary
 
-**Where we are:** 2026-12-13 — `llm/` set up. The pipeline is written but never run; simulated data only. Next: André answers §3.1 (start with the High entries Q1-Q5), then reviews the plan and approves steps.
+**Where we are:** 2026-12-13 — `llm/` set up; migration to the A4a layout (`Q7`) started: step 1 of 12 (scaffold) done, next is step 2 in `Z_Notes/2026-12-13_migration_plan.md`. Pipeline never run; simulated data only. Open questions for André in §3.1.
 
 **Open:** Q: 11 · Plan: 0 · Code: 0 · Backlog: 0
 
@@ -117,6 +117,7 @@ Not run yet.
 
 #### Scripts
 
+##### 00_utils.R (+ test_00_utils.R, run_tests.R) — Q7 · not yet reviewed
 ##### 00_generate_simulated_data.R — S1 · not yet reviewed
 ##### 01_data_preparation.R — S1 · not yet reviewed
 ##### 02_model_functions.R — S4 · not yet reviewed
