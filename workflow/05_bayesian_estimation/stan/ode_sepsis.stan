@@ -8,8 +8,10 @@
 //   y[3] = W : body weight (% baseline)
 //   y[4] = G : blood glucose (mg/dL)
 //
-// The ODE system is solved within Stan using integrate_ode_rk45,
-// and parameters are estimated via HMC.
+// The ODE system is solved within Stan (ode_rk45), and parameters are estimated
+// via HMC. Each vital relaxes towards a target set by S, so it stays bounded
+// (D15): T0 + a_T S - b_T S^2, W0 - L_W S, G0 - L_G S. The clearance term ramps
+// up with time, c_S t / (t + t_c); t_c is data, not estimated.
 // =============================================================================
 
 functions {
@@ -26,32 +28,31 @@ functions {
     real K_S     = theta[2];   // severity carrying capacity
     real c_S     = theta[3];   // immune clearance rate
     real alpha_T = theta[4];   // temp regulation rate
-    real beta_T  = theta[5];   // fever drive from severity
-    real gamma_W = theta[6];   // weight loss rate
-    real delta_W = theta[7];   // weight recovery rate
-    real eta_G   = theta[8];   // glucose consumption rate
-    real kappa_G = theta[9];   // glucose homeostasis rate
+    real a_T     = theta[5];   // fever drive from severity
+    real b_T     = theta[6];   // hypothermia at high severity (quadratic)
+    real k_W     = theta[7];   // weight relaxation rate
+    real L_W     = theta[8];   // weight loss at S = 1
+    real k_G     = theta[9];   // glucose relaxation rate
+    real L_G     = theta[10];  // glucose loss at S = 1
 
-    // Baselines from data
+    // Baselines and clearance ramp time from data
     real T0 = x_r[1];
     real W0 = x_r[2];
     real G0 = x_r[3];
+    real t_c = x_r[4];
 
     // ODE system
     vector[4] dydt;
 
-    // Severity: logistic growth - clearance
-    dydt[1] = r_S * S * (1 - S / K_S) - c_S * S;
+    // Severity: logistic growth - clearance that ramps up over time
+    dydt[1] = r_S * S * (1 - S / K_S) - c_S * t / (t + t_c) * S;
 
-    // Temperature: homeostatic pull + fever from severity
-    dydt[2] = alpha_T * (T0 - T) + beta_T * S;
+    // Temperature: moves to a target that rises, then falls, with severity
+    dydt[2] = alpha_T * (T0 + a_T * S - b_T * square(S) - T);
 
-    // Weight: disease-driven loss + conditional recovery
-    real recovery_factor = fmax(0, 1 - S) * fmax(0, W0 - W);
-    dydt[3] = -gamma_W * S + delta_W * recovery_factor;
-
-    // Glucose: disease-driven consumption + homeostasis
-    dydt[4] = -eta_G * S + kappa_G * (G0 - G);
+    // Weight and glucose: move to targets that fall with severity
+    dydt[3] = k_W * (W0 - L_W * S - W);
+    dydt[4] = k_G * (G0 - L_G * S - G);
 
     return dydt;
   }
@@ -64,6 +65,7 @@ data {
 
   array[N_animals] int<lower=1,upper=N_groups> group;
   array[N_time] real<lower=0> times;     // observation times (hours)
+  real<lower=0> t_c;                     // time at which clearance reaches half its maximum (hours, fixed)
 
   // Observed data: [animals, time_points]
   array[N_animals, N_time] real obs_temp;
@@ -87,11 +89,12 @@ parameters {
   array[N_groups] real log_K_S;
   array[N_groups] real log_c_S;
   array[N_groups] real log_alpha_T;
-  array[N_groups] real log_beta_T;
-  array[N_groups] real log_gamma_W;
-  array[N_groups] real log_delta_W;
-  array[N_groups] real log_eta_G;
-  array[N_groups] real log_kappa_G;
+  array[N_groups] real log_a_T;
+  array[N_groups] real log_b_T;
+  array[N_groups] real log_k_W;
+  array[N_groups] real log_L_W;
+  array[N_groups] real log_k_G;
+  array[N_groups] real log_L_G;
 
   // Initial severity
   array[N_groups] real<lower=0,upper=1> S0;
@@ -112,23 +115,25 @@ transformed parameters {
     int g = group[i];
 
     // Pack parameters
-    array[9] real theta = {
+    array[10] real theta = {
       exp(log_r_S[g]),
       exp(log_K_S[g]),
       exp(log_c_S[g]),
       exp(log_alpha_T[g]),
-      exp(log_beta_T[g]),
-      exp(log_gamma_W[g]),
-      exp(log_delta_W[g]),
-      exp(log_eta_G[g]),
-      exp(log_kappa_G[g])
+      exp(log_a_T[g]),
+      exp(log_b_T[g]),
+      exp(log_k_W[g]),
+      exp(log_L_W[g]),
+      exp(log_k_G[g]),
+      exp(log_L_G[g])
     };
 
     // Baselines
-    array[3] real x_r = {
+    array[4] real x_r = {
       baseline_temp[i],
       baseline_weight[i],
-      baseline_glucose[i]
+      baseline_glucose[i],
+      t_c
     };
     array[0] int x_i;
 
@@ -159,13 +164,15 @@ model {
   for (g in 1:N_groups) {
     log_r_S[g]     ~ normal(-2, 1);     // ~0.1-0.5
     log_K_S[g]     ~ normal(-0.5, 0.5); // ~0.3-1.0
-    log_c_S[g]     ~ normal(-2, 1);     // ~0.05-0.2
-    log_alpha_T[g] ~ normal(-3, 0.5);   // ~0.03-0.1
-    log_beta_T[g]  ~ normal(1, 0.5);    // ~1.5-5
-    log_gamma_W[g] ~ normal(2, 0.5);    // ~5-15
-    log_delta_W[g] ~ normal(-3.5, 1);   // ~0.01-0.1
-    log_eta_G[g]   ~ normal(3.5, 0.5);  // ~20-80
-    log_kappa_G[g] ~ normal(-3, 0.5);   // ~0.02-0.08
+    log_c_S[g]     ~ normal(-1.5, 1);   // ~0.08-0.6
+    // Priors below are provisional, centred on the D15 default values (Q18)
+    log_alpha_T[g] ~ normal(-2.3, 0.5); // ~0.06-0.16 (default 0.1)
+    log_a_T[g]     ~ normal(2.7, 0.5);  // ~9-25 (default 15)
+    log_b_T[g]     ~ normal(3.2, 0.5);  // ~15-40 (default 24)
+    log_k_W[g]     ~ normal(-3.5, 0.5); // ~0.02-0.05 (default 0.03)
+    log_L_W[g]     ~ normal(3.7, 0.5);  // ~25-65 (default 40)
+    log_k_G[g]     ~ normal(-3.2, 0.5); // ~0.02-0.07 (default 0.04)
+    log_L_G[g]     ~ normal(5.1, 0.5);  // ~100-270 (default 160)
   }
 
   S0 ~ beta(2, 20);  // small initial severity

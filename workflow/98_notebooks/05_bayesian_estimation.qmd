@@ -62,7 +62,7 @@ color_scheme_set(s5$colour_scheme)
 ## 1. Prepare Data for Stan
 
 ```{r stan-data}
-stan_data <- build_stan_data_simple(vitals)
+stan_data <- build_stan_data_simple(vitals, t_c = params$s4$parameters$survivor$t_c)
 
 animals     <- sort(unique(vitals$animal_id))
 time_points <- stan_data$times

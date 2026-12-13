@@ -50,7 +50,9 @@ test_that("posterior comparison and Pareto-k counts", {
 
 test_that("simple-model Stan data is consistent", {
   d <- sim_inputs()
-  s <- build_stan_data_simple(d$vitals)
+  s <- build_stan_data_simple(d$vitals, t_c = 48)
+  expect_equal(s$t_c, 48)
+  expect_error(build_stan_data_simple(d$vitals, t_c = 0), "positive")
   expect_equal(dim(s$obs_temp), c(s$N_animals, s$N_time))
   expect_equal(sum(s$obs_mask_temp), sum(!is.na(d$vitals$temperature_C)))
   expect_equal(sum(s$obs_mask_glucose), sum(!is.na(d$vitals$glucose_mgdl)))

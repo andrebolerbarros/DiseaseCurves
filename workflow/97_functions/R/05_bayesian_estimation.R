@@ -71,7 +71,9 @@ build_obs_matrices <- function(vitals) {
 }
 
 # Data list of ode_sepsis.stan. Groups: 1 = survivor, 2 = non-survivor; baselines are the first time point.
-build_stan_data_simple <- function(vitals) {
+# `t_c` is the fixed time (hours) at which the clearance ramp is half way (s4 parameters).
+build_stan_data_simple <- function(vitals, t_c) {
+  if (!is.numeric(t_c) || length(t_c) != 1 || t_c <= 0) stop("t_c must be one positive number", call. = FALSE)
   m <- build_obs_matrices(vitals)
   group_lookup <- vitals %>% distinct(animal_id, outcome) %>% mutate(group = as.integer(outcome))
   list(
@@ -80,6 +82,7 @@ build_stan_data_simple <- function(vitals) {
     N_groups    = 2L,
     group       = group_lookup$group[match(m$animals, group_lookup$animal_id)],
     times       = m$time_points,
+    t_c         = t_c,
     obs_temp    = m$obs_temp,
     obs_weight  = m$obs_weight,
     obs_glucose = m$obs_glucose,
