@@ -2,12 +2,9 @@
 sim:
   seed: 42
   output:
-    raw_dir: data/01_raw          # where step 1 reads from (moves in migration step 11, see Q1)
-    sim_dir: data/03_simulated
+    out_dir: data/90_simulated    # never the real-data folder (paths.rawdata)
     vitals_xlsx: vital_parameters.xlsx
     terminal_xlsx: terminal_measurements.xlsx
-    vitals_xlsx_copy: vital_parameters_simulated.xlsx
-    terminal_xlsx_copy: terminal_measurements_simulated.xlsx
     vitals_csv: vitals_long.csv
     terminal_csv: terminal_data.csv
     animals_csv: animal_info.csv

@@ -185,13 +185,20 @@ simulate_all <- function(p) {
   list(animal_info = animal_info, vitals = vitals, terminal = terminal)
 }
 
-# Writes the Excel workbooks (raw and simulated folders) and CSV copies below `root`.
+# Stops when `dir` is the real-data folder or lies inside it (Q1). Both are relative to `root`.
+check_not_rawdata <- function(dir, rawdata, root) {
+  full <- function(x) paste0(sub("/+$", "", normalizePath(file.path(root, x), mustWork = FALSE)), "/")
+  if (startsWith(full(dir), full(rawdata))) {
+    stop("Refusing to write simulated data into the real-data folder: ", dir, call. = FALSE)
+  }
+  invisible(dir)
+}
+
+# Writes the Excel workbooks and CSV copies to `p$output$out_dir` below `root`.
 write_simulated <- function(x, p, root) {
   o <- p$output
-  raw_dir <- file.path(root, o$raw_dir)
-  sim_dir <- file.path(root, o$sim_dir)
-  dir.create(raw_dir, recursive = TRUE, showWarnings = FALSE)
-  dir.create(sim_dir, recursive = TRUE, showWarnings = FALSE)
+  out_dir <- file.path(root, o$out_dir)
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
   wb_vitals <- createWorkbook()
   addWorksheet(wb_vitals, "animal_info")
@@ -212,8 +219,7 @@ write_simulated <- function(x, p, root) {
       "Blood glucose in mg/dL"
     )
   ))
-  saveWorkbook(wb_vitals, file.path(raw_dir, o$vitals_xlsx), overwrite = TRUE)
-  saveWorkbook(wb_vitals, file.path(sim_dir, o$vitals_xlsx_copy), overwrite = TRUE)
+  saveWorkbook(wb_vitals, file.path(out_dir, o$vitals_xlsx), overwrite = TRUE)
 
   wb_terminal <- createWorkbook()
   addWorksheet(wb_terminal, "terminal_measurements")
@@ -231,11 +237,10 @@ write_simulated <- function(x, p, root) {
       "Hour of sacrifice (death or endpoint)"
     )
   ))
-  saveWorkbook(wb_terminal, file.path(raw_dir, o$terminal_xlsx), overwrite = TRUE)
-  saveWorkbook(wb_terminal, file.path(sim_dir, o$terminal_xlsx_copy), overwrite = TRUE)
+  saveWorkbook(wb_terminal, file.path(out_dir, o$terminal_xlsx), overwrite = TRUE)
 
-  write_csv(x$vitals, file.path(sim_dir, o$vitals_csv))
-  write_csv(x$terminal, file.path(sim_dir, o$terminal_csv))
-  write_csv(x$animal_info, file.path(sim_dir, o$animals_csv))
+  write_csv(x$vitals, file.path(out_dir, o$vitals_csv))
+  write_csv(x$terminal, file.path(out_dir, o$terminal_csv))
+  write_csv(x$animal_info, file.path(out_dir, o$animals_csv))
   invisible(x)
 }

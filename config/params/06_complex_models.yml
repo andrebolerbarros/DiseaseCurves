@@ -1,6 +1,6 @@
 # Step 6, full pathogen-immune model. Times in hours. Priors are in the Stan file.
 s6:
-  out_dir: workflow/06_complex_models      # moves in migration step 11
+  out_dir: data/06_complex_models
   outputs:
     fit: full_stan_fit.rds
     stan_data: stan_data_full.rds

@@ -15,20 +15,16 @@ sim_inputs <- function() {
        terminal = read("terminal"), animals = read("animals"))
 }
 
-# Evaluates a legacy file in an environment holding `vars`; returns it with every plot shown at top level.
-run_legacy <- function(file, vars) {
-  env <- list2env(vars, parent = globalenv())
-  plots <- list()
-  invisible(capture.output(suppressMessages(suppressWarnings(
-    for (e in parse(file.path(getOption("project.root"), "workflow/97_functions/tests/legacy", file))) {
-      v <- withVisible(eval(e, env))
-      if (v$visible && inherits(v$value, "ggplot")) plots <- c(plots, list(v$value))
-    }))))
-  list(env = env, plots = plots)
-}
-
-# Data of every layer of a plot (patchwork: of its last panel and of each earlier one).
-layer_values <- function(p) {
-  build <- function(g) suppressWarnings(suppressMessages(ggplot_build(g)$data))
-  if (inherits(p, "patchwork")) c(lapply(p$patches$plots, layer_values), list(build(p))) else build(p)
+# Data following the three phenomenological model forms, so that every fit converges (simulated data: Q12).
+model_like <- function(params) {
+  set.seed(1)
+  time_hours <- c(0, 6, 12, 24, 48, 72, 96, 120, 168)
+  expand_grid(i = 1:12, time_hours = time_hours) %>%
+    mutate(animal_id = sprintf("A%02d", i),
+           outcome = factor(params$outcome$levels[1 + (i > 6)], levels = params$outcome$levels),
+           t = time_hours / 24, n = outcome == "non-survivor", u = rnorm(12)[i],
+           temperature_C = 37 + 0.2 * u + (ifelse(n, 1.5, 2.5) + 0.2 * u) * exp(-0.5 * t) * (1 - exp(-2 * t)) + rnorm(n(), 0, 0.05),
+           weight_pct = 100 + 0.5 * u - (ifelse(n, 18, 10) + u) * (1 - exp(-ifelse(n, 0.8, 0.5) * t)) + rnorm(n(), 0, 0.2),
+           glucose_mgdl = 160 + 3 * u - (ifelse(n, 70, 30) + 2 * u) * (1 - exp(-ifelse(n, 0.5, 0.3) * t)) + rnorm(n(), 0, 1)) %>%
+    select(animal_id, outcome, time_hours, temperature_C, weight_pct, glucose_mgdl)
 }

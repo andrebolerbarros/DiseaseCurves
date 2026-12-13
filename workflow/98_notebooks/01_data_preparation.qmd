@@ -21,8 +21,8 @@ This notebook reads raw experimental data from Excel files, cleans and validates
 the data, computes derived variables, and produces a master CSV for downstream
 modelling.
 
-**Input:** `data/01_raw/*.xlsx`
-**Output:** `data/02_processed/master_vitals.csv`, `data/02_processed/master_terminal.csv`
+**Input:** `data/90_simulated/*.xlsx`
+**Output:** `data/01_data_preparation/master_vitals.csv`, `data/01_data_preparation/master_terminal.csv`
 
 ```{r setup}
 library(tidyverse)

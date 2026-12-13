@@ -1,6 +1,6 @@
 # Step 5, Bayesian estimation of the latent-severity ODE. Priors are in the Stan file.
 s5:
-  out_dir: workflow/05_bayesian_estimation    # moves in migration step 11
+  out_dir: data/05_bayesian_estimation
   outputs:
     fit: ode_stan_fit.rds
     stan_data: stan_data.rds

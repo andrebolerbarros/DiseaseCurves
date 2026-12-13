@@ -1,7 +1,7 @@
 # Step 1, data preparation.
 s1:
-  input_dir: data/01_raw          # moves in migration step 11
-  out_dir: data/02_processed      # moves in migration step 11
+  input_dir: data/90_simulated     # real data: set to paths.rawdata (data/00_rawdata)
+  out_dir: data/01_data_preparation
   vitals_file: vital_parameters.xlsx
   terminal_file: terminal_measurements.xlsx
   sheets:

@@ -1,6 +1,6 @@
 # Step 3, phenomenological models. Times in the models are in days.
 s3:
-  out_dir: workflow/03_phenomenological_models    # moves in migration step 11
+  out_dir: data/03_phenomenological_models
   outputs:
     temperature: temp_model.rds
     weight: weight_model.rds

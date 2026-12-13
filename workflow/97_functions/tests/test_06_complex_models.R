@@ -1,3 +1,4 @@
+suppressPackageStartupMessages({library(patchwork)})
 suppressPackageStartupMessages({library(tidyverse); library(deSolve); library(posterior)})
 s6 <- load_params(file.path(getOption("project.root"), "config", "params"))$s6
 
@@ -34,4 +35,17 @@ test_that("an unknown group stops and predict_outcome is still a placeholder", {
   invisible(capture.output(r <- predict_outcome(NULL, fake, NULL)))
   expect_true(is.na(r$p_survivor))
   expect_equal(r$n_draws_used, 2)
+})
+
+test_that("full-model Stan data and plots", {
+  d <- sim_inputs()
+  s6 <- d$params$s6
+  s <- build_stan_data_full(d$vitals, d$terminal, s6$terminal)
+  expect_equal(sum(s$has_pathogen), nrow(d$terminal))
+  expect_equal(length(s$baseline_temp), s$N_animals)
+  sim <- solve_full_ode(full_ode_pars(s6, "survivor"), 0:24, s6$P0, s6$I0) %>%
+    mutate(outcome = "survivor", pathogen_log10 = log10(pmax(pathogen, 1)))
+  colours <- unlist(d$params$plot$colours)
+  expect_s3_class(plot_full_forward_sim(sim, colours), "ggplot")
+  expect_s3_class(plot_phase_portraits(sim, colours), "ggplot")
 })

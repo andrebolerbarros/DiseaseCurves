@@ -1,3 +1,4 @@
+suppressPackageStartupMessages({library(tidyverse)})
 suppressPackageStartupMessages(library(tidyverse))
 
 test_that("plot_posteriors uses the given colour and fill", {
@@ -34,4 +35,13 @@ test_that("posterior comparison and Pareto-k counts", {
   expect_setequal(cmp$group, c("survivor", "non-survivor"))
   expect_equal(pareto_k_counts(c(0.1, 0.5, 0.7, 0.9), c(0.5, 0.7)), c(good = 1L, ok = 1L, bad = 2L))
   expect_length(plot_group_posteriors(cmp, c(survivor = "#111111", "non-survivor" = "#222222"))$layers, 1)
+})
+
+test_that("simple-model Stan data is consistent", {
+  d <- sim_inputs()
+  s <- build_stan_data_simple(d$vitals)
+  expect_equal(dim(s$obs_temp), c(s$N_animals, s$N_time))
+  expect_equal(sum(s$obs_mask), sum(!is.na(d$vitals$temperature_C)))
+  expect_equal(as.vector(table(s$group)), c(12L, 8L))
+  expect_false(anyNA(s$obs_weight))
 })

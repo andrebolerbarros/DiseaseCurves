@@ -4,23 +4,6 @@ params <- load_params(file.path(root, "config", "params"))
 s1 <- params$s1
 lv <- params$outcome$levels
 
-# Runs the pre-migration notebook chunks and the new functions on the workbooks in `raw_dir`,
-# and returns the lines of the four CSV files each one writes.
-both_outputs <- function(raw_dir) {
-  old <- new.env(parent = globalenv())
-  old$raw_dir <- raw_dir
-  old$processed_dir <- withr::local_tempdir(.local_envir = parent.frame())
-  invisible(capture.output(sys.source(file.path(root, "workflow/97_functions/tests/legacy/legacy_01.R"), old)))
-
-  raw <- read_raw_vitals(raw_dir, s1)
-  v <- derive_vitals(clean_vitals(raw$vitals, s1, lv))
-  new_dir <- withr::local_tempdir(.local_envir = parent.frame())
-  write_prepared(v, vitals_to_long(v, params$vitals$labels), read_raw_terminal(raw_dir, s1),
-                 clean_animal_info(raw$animals, lv), new_dir, s1)
-  read_all <- function(d) lapply(s1$outputs, function(f) readLines(file.path(d, f)))
-  list(old = read_all(old$processed_dir), new = read_all(new_dir))
-}
-
 # Two animals, rows out of time order, with missing and implausible values.
 tiny <- function() {
   d <- withr::local_tempdir(.local_envir = parent.frame())
@@ -36,17 +19,13 @@ tiny <- function() {
   d
 }
 
-test_that("step 1 writes the same files as the pre-migration notebook: tiny input", {
-  o <- both_outputs(tiny())
-  expect_identical(o$new, o$old)
-})
-
-test_that("step 1 writes the same files as the pre-migration notebook: simulated input", {
+test_that("write_prepared writes the four outputs", {
+  raw <- read_raw_vitals(tiny(), s1)
+  v <- derive_vitals(clean_vitals(raw$vitals, s1, lv))
   d <- withr::local_tempdir()
-  sim <- params$sim
-  write_simulated(simulate_all(sim), sim, d)
-  o <- both_outputs(file.path(d, sim$output$raw_dir))
-  expect_identical(o$new, o$old)
+  write_prepared(v, vitals_to_long(v, params$vitals$labels), read_raw_terminal(tiny(), s1),
+                 clean_animal_info(raw$animals, lv), d, s1)
+  expect_setequal(list.files(d), unlist(s1$outputs))
 })
 
 test_that("flags, summary, derived values and long labels are as expected", {

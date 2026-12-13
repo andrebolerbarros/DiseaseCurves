@@ -1,3 +1,4 @@
+suppressPackageStartupMessages({library(tidyverse); library(patchwork)})
 suppressPackageStartupMessages({library(tidyverse); library(deSolve)})
 s4 <- load_params(file.path(getOption("project.root"), "config", "params"))$s4
 
@@ -39,4 +40,28 @@ test_that("ode_residuals returns the penalty when the solver fails", {
   p$optim$parameters <- list()
   means <- data.frame(temp_mean = 37, wt_mean = 100, gluc_mean = 160)
   expect_equal(suppressWarnings(ode_residuals(numeric(0), means, 0:1, p)), p$optim$failure_penalty)
+})
+
+test_that("sensitivity, group means, least squares and ODE plots", {
+  d <- sim_inputs()
+  s4 <- d$params$s4
+  colours <- unlist(d$params$plot$colours)
+  times <- seq(0, 168, by = 6)
+  sens <- run_sensitivity(simple_ode_pars(s4, "survivor"), times, s4)
+  expect_equal(nrow(sens), 6 * 5 * length(times))
+
+  means <- vital_group_means(d$vitals)
+  dat <- filter(means, outcome == "survivor")
+  obs <- sort(unique(means$time_hours))
+  init <- log(unlist(simple_ode_pars(s4, "survivor")[unlist(s4$optim$parameters)], use.names = FALSE))
+  p <- s4
+  p$optim$maxit <- 20
+  fit <- fit_ode_ls(dat, obs, "survivor", p)
+  expect_length(fit$par, 6)
+  expect_lte(fit$value, ode_residuals(init, dat, obs, p))
+
+  sim <- solve_simple_ode(simple_ode_pars(s4, "survivor"), times, s4$S0) %>% mutate(outcome = "survivor")
+  for (g in list(plot_forward_sim(sim, colours), plot_sensitivity(sens), plot_ode_overlay(means, sim, colours))) {
+    expect_s3_class(g, "ggplot")
+  }
 })

@@ -1,6 +1,6 @@
 # Step 4, ODE model with latent severity. Times in hours.
 s4:
-  out_dir: workflow/04_ode_models      # moves in migration step 11
+  out_dir: data/04_ode_models
   outputs:
     optim: ode_optim_results.rds
     simulation: forward_simulation.rds
