@@ -166,7 +166,7 @@ nonsurv_temp_pred <- rep_columns(temp_rep, nonsurv_idx, N_animals, N_time)
 nonsurv_temp_pred <- nonsurv_temp_pred[, obs_mask[nonsurv_idx, ] == 1]
 nonsurv_times     <- time_points[obs_mask[nonsurv_idx, ] == 1]
 
-p_ppc_nonsurv <- plot_ppc(nonsurv_temp_pred, nonsurv_temp_obs, nonsurv_times, colour = outcome_colours[["survivor"]]) +
+p_ppc_nonsurv <- plot_ppc(nonsurv_temp_pred, nonsurv_temp_obs, nonsurv_times, colour = outcome_colours[["non-survivor"]]) +
   ggtitle(paste("PPC: Temperature -", animals[nonsurv_idx], "(Non-Survivor)"))
 
 p_ppc_surv / p_ppc_nonsurv

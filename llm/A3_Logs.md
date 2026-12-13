@@ -100,3 +100,23 @@
   - Still open, answered, not implemented: `Q2`-`Q5`, `Q10`-`Q14`.
 - **Commit:** the commit that adds this entry
 - **Next:** implement the answers.
+
+## 2026-12-13 - Implementation of the answers
+- **Type:** code
+- **LLM:** Claude Sonnet 5.5
+- **Link:** https://claude.ai/code/session_013ZY5zVdm7eUM78a7o3LjjP
+- **Request:** implement the answers to the open questions.
+- **Changes:** one commit per question.
+  - `Q3`: `rep_columns()` selects every N_animals-th column (test on a 3 x 4 fake matrix); the non-survivor PPC plot now uses the non-survivor colour.
+  - `Q2`: `ode_sepsis.stan` has `log_lik` per animal; notebook 05 saves the fit before the LOO.
+  - `Q4`: R full model, parameter defaults, notebook 06 equations and `WORKFLOW.md` match `full_sepsis.stan` (`D10`); removed `h_T`, `h_W`, `h_G`, `g_T`, `k_T`, `phi`.
+  - `Q5`: `full_sepsis.stan` compares terminal values at `sacrifice_time` (new data item); `terminal_observations()` supplies it.
+  - `Q13`: one mask per vital in both Stan models and in the data builders.
+  - `Q11`: `ode_residuals()` takes the group and starts from its defaults.
+  - `Q14`: `build_population_predictions()` stops and names the vital.
+  - `Q12`: non-survivor temperature has a logistic drop; `nlme` now converges on the simulated data. Glucose still falls back to per-group `nls` (as before).
+  - `Q10`: deleted `simple_sepsis.stan` and `00_disease_curves_scratch.qmd` (in git history); comparison and prediction stay planned work (A1a S6).
+  - Solved and removed: `Q2`, `Q3`, `Q4`, `Q5`, `Q10`, `Q11`, `Q12`, `Q13`, `Q14`. Opened: `Q16`, `Q17`.
+  - Checks: unit tests pass; notebooks parse; the three remaining Stan files pass `check_syntax` (`cmdstanr`, path `/opt/conda/envs/R/bin/cmdstan`). Nothing rendered or sampled; the Stan changes for `Q2`, `Q5`, `Q13` are untested beyond syntax.
+- **Commit:** `a6e03fe`, `3dbca25`, `c1210dd`, `2b8d9be`, `8092200`, `a434de0`, `84c34cd`, `475b442`; `Q10` and the inbox update are the commit that adds this entry
+- **Next:** `Q16` and `Q17`; Stan priors as data (A4a).

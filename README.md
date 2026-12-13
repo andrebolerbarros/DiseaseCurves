@@ -35,10 +35,9 @@ DiseaseCurves/
 *   **`workflow/98_notebooks/05_bayesian_estimation.qmd`**: Bayesian fit of that ODE (Stan/`cmdstanr`).
 *   **`workflow/98_notebooks/06_complex_models.qmd`**: full pathogen-immune mechanistic model, fitted with Stan.
 *   **`workflow/98_notebooks/00_template.qmd`**: starting point for new notebooks.
-*   **`workflow/98_notebooks/00_disease_curves_scratch.qmd`**: early Python scratchpad (`scipy`/`sympy`), not part of the R/Stan pipeline.
 *   **`workflow/97_functions/R/`**: one function file per step (`00_utils.R`, `01`–`06`, `90_simulate.R`). Tests: `Rscript workflow/97_functions/tests/run_tests.R`.
 *   **`workflow/99_scripts/90_simulate_data.R`**: writes the simulated data.
-*   **`workflow/05_bayesian_estimation/stan/*.stan`**: `simple_sepsis.stan` (not used by any notebook), `ode_sepsis.stan`, `full_sepsis.stan`.
+*   **`workflow/05_bayesian_estimation/stan/*.stan`**: `ode_sepsis.stan`, `full_sepsis.stan`.
 
 ## Repo Summaries
 
@@ -53,9 +52,7 @@ The conda environment is described in [`config/environment.yml`](./config/enviro
 
 ## Status
 
-**Work in progress.** The pipeline is specified and written, but has **not yet been run end to end**: no notebook has been rendered, and on the current simulated data the temperature fit in notebook 03 fails (`Q12` in `llm/A1_Plan/A1b_Inbox.md`). The repository contains no experimental data: development uses simulated data from `workflow/99_scripts/90_simulate_data.R`, and real data would replace it later. The Stan models have been syntax-checked but not fitted.
-
-The Stan model `simple_sepsis.stan` previously gave every animal the group-1 means; it now uses each animal's own outcome group (survivor / non-survivor). Because nothing has been fitted yet, the fix is untested beyond compiling.
+**Work in progress.** The pipeline is specified and written, but has **not yet been run end to end**: no notebook has been rendered, and the full model's default forward simulation gives implausible values (`Q16` in `llm/A1_Plan/A1b_Inbox.md`). The repository contains no experimental data: development uses simulated data from `workflow/99_scripts/90_simulate_data.R`, and real data would replace it later. The Stan models have been syntax-checked but not fitted.
 
 ## License
 

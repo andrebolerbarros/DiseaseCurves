@@ -126,7 +126,7 @@ None decided.
 - **Inputs:** `data/01_data_preparation/{master_vitals,animal_info}.csv`
 - **Outputs:** `data/05_bayesian_estimation/{ode_stan_fit,stan_data,loo_result}.rds`
 - **Technical choices:** `cmdstanr`; 4 chains, 500 warmup, 1000 sampling, `adapt_delta` 0.9, seed 42.
-- **Files:** `98_notebooks/05_bayesian_estimation.qmd`, `97_functions/R/05_bayesian_estimation.R`, `config/params/05_bayesian_estimation.yml`, `05_bayesian_estimation/stan/ode_sepsis.stan` (`simple_sepsis.stan` is not used by any notebook)
+- **Files:** `98_notebooks/05_bayesian_estimation.qmd`, `97_functions/R/05_bayesian_estimation.R`, `config/params/05_bayesian_estimation.yml`, `05_bayesian_estimation/stan/ode_sepsis.stan`
 - **Done when:** decision rule in §2 B is met.
 
 ### S6 - Full mechanistic model
@@ -148,7 +148,7 @@ None decided.
 - **Outputs:** `data/06_complex_models/{full_stan_fit,stan_data_full,full_forward_simulation}.rds`
 - **Technical choices:** 4 chains, 300 warmup, 500 sampling, `adapt_delta` 0.85.
 - **Files:** `98_notebooks/06_complex_models.qmd`, `05_bayesian_estimation/stan/full_sepsis.stan`, `97_functions/R/06_complex_models.R`, `config/params/06_complex_models.yml`
-- **Done when:** not defined. Model comparison and outcome prediction are placeholders (`Q10`).
+- **Done when:** not defined. Model comparison and outcome prediction are planned but not built (`predict_outcome()` returns NA).
 
 ## 4. Known limitations
 

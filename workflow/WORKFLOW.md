@@ -102,7 +102,7 @@ Bayesian predictive framework for outcome classification.
 
 **Notebook:** `98_notebooks/05_bayesian_estimation.qmd`
 **Functions:** `97_functions/R/05_bayesian_estimation.R`
-**Stan models:** `05_bayesian_estimation/stan/simple_sepsis.stan`, `ode_sepsis.stan`
+**Stan models:** `05_bayesian_estimation/stan/ode_sepsis.stan`
 
 - Compile and run Stan ODE model
 - MCMC via Hamiltonian Monte Carlo (4 chains, adapt_delta = 0.9)
@@ -159,7 +159,7 @@ data/                              # not committed
 results/simulated/                 # end-point results from simulated data
 workflow/
 |-- WORKFLOW.md                    # This file
-|-- 05_bayesian_estimation/stan/   # simple_sepsis.stan (unused), ode_sepsis.stan, full_sepsis.stan
+|-- 05_bayesian_estimation/stan/   # ode_sepsis.stan, full_sepsis.stan
 |-- 97_functions/
 |   |-- R/                         # 00_utils.R, 01-06 per step, 90_simulate.R
 |   +-- tests/                     # run_tests.R and test_*.R
